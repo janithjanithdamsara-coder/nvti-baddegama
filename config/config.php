@@ -44,7 +44,7 @@ if (!headers_sent()) {
     $csp = "default-src 'self'; " .
            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://code.jquery.com https://unpkg.com https://www.youtube.com https://s.ytimg.com; " .
            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com https://unpkg.com; " .
-           "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; " .
+           "font-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.gstatic.com; " .
            "img-src 'self' data: https: blob:; " .
            "media-src 'self' data: blob: https:; " .
            "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; " .
