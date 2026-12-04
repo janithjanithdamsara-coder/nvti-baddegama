@@ -758,7 +758,7 @@ function previewMaterial(id, title, type, url, filename) {
             currentOfficeUrls.office = data.office_url;
             currentOfficeUrls.google = data.google_url || '';
             officeSwitcher.classList.remove('d-none');
-            switchOfficeEngine('office');
+            switchOfficeEngine(ext === 'odp' && currentOfficeUrls.google ? 'google' : 'office');
           } else if (data && data.ok && data.mode === 'text') {
             docIframe.classList.add('d-none');
             textFilename.textContent = data.filename || filename || 'preview';

@@ -139,9 +139,12 @@ class PreviewToken {
             $pubUrl = self::makePublicFileUrl($kind, $id, 900);
             $rawOfficeUrl = self::getOfficeEmbedUrl($pubUrl);
             $rawGoogleUrl = self::getGoogleDocsEmbedUrl($pubUrl);
-            $officeAttr   = htmlspecialchars($rawOfficeUrl, ENT_QUOTES, 'UTF-8');
+            $defaultMode  = ($ext === 'odp') ? 'google' : 'office';
+            $initialSrc   = htmlspecialchars($defaultMode === 'google' ? $rawGoogleUrl : $rawOfficeUrl, ENT_QUOTES, 'UTF-8');
             $urlsJson     = json_encode(['office' => $rawOfficeUrl, 'google' => $rawGoogleUrl], JSON_UNESCAPED_SLASHES);
             $extLabel     = strtoupper($ext);
+            $offBtnCls    = $defaultMode === 'office' ? 'btn-primary' : 'btn-outline-secondary';
+            $gooBtnCls    = $defaultMode === 'google' ? 'btn-primary' : 'btn-outline-secondary';
             echo "<!DOCTYPE html>
 <html lang='en'>
 <head>
@@ -158,18 +161,33 @@ class PreviewToken {
       <strong class='text-dark text-truncate'>{$safeTitle}</strong>
     </div>
     <div class='d-flex flex-wrap gap-2'>
-      <button type='button' id='btnOffice' class='btn btn-sm btn-primary rounded-pill px-3' onclick='setViewer(\"office\")'>Microsoft Viewer</button>
-      <button type='button' id='btnGoogle' class='btn btn-sm btn-outline-secondary rounded-pill px-3' onclick='setViewer(\"google\")'>Google Viewer</button>
+      <button type='button' id='btnOffice' class='btn btn-sm {$offBtnCls} rounded-pill px-3' onclick='setViewer(\"office\")'>Microsoft Viewer</button>
+      <button type='button' id='btnGoogle' class='btn btn-sm {$gooBtnCls} rounded-pill px-3' onclick='setViewer(\"google\")'>Google Viewer</button>
       <a href='{$safeDown}' class='btn btn-sm btn-danger rounded-pill px-3' style='background:#7A1418;border-color:#7A1418;'>
         <i class='bi bi-download me-1'></i>Download
       </a>
     </div>
   </div>
-  <iframe id='viewerFrame' src='{$officeAttr}' class='w-100 flex-grow-1 border-0 bg-white'></iframe>
+  <div class='position-relative flex-grow-1 w-100'>
+    <div id='viewerLoader' class='position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white' style='background:#1e293b;z-index:2;'>
+      <div class='spinner-border text-light mb-2' role='status'></div>
+      <div class='small opacity-75'>Loading presentation viewer...</div>
+    </div>
+    <iframe id='viewerFrame' src='{$initialSrc}' class='w-100 h-100 border-0 bg-white' allow='fullscreen' onload='hideViewerLoader()'></iframe>
+  </div>
   <script>
     const urls = {$urlsJson};
+    let loaderTimer = setTimeout(hideViewerLoader, 3500);
+    function hideViewerLoader() {
+      const el = document.getElementById('viewerLoader');
+      if (el) { el.classList.add('d-none'); el.classList.remove('d-flex'); }
+    }
     function setViewer(mode) {
+      clearTimeout(loaderTimer);
+      const el = document.getElementById('viewerLoader');
+      if (el) { el.classList.remove('d-none'); el.classList.add('d-flex'); }
       document.getElementById('viewerFrame').src = urls[mode];
+      loaderTimer = setTimeout(hideViewerLoader, 3500);
       document.getElementById('btnOffice').className = 'btn btn-sm rounded-pill px-3 ' + (mode === 'office' ? 'btn-primary' : 'btn-outline-secondary');
       document.getElementById('btnGoogle').className = 'btn btn-sm rounded-pill px-3 ' + (mode === 'google' ? 'btn-primary' : 'btn-outline-secondary');
     }

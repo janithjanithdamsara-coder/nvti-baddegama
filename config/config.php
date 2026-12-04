@@ -47,7 +47,7 @@ if (!headers_sent()) {
            "font-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.gstatic.com; " .
            "img-src 'self' data: https: blob:; " .
            "media-src 'self' data: blob: https:; " .
-           "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; " .
+           "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://view.officeapps.live.com https://*.officeapps.live.com https://docs.google.com https://*.googleusercontent.com; " .
            "connect-src 'self' https:;";
     header("Content-Security-Policy: " . $csp);
 
