@@ -145,8 +145,8 @@ class StudentController {
         $search    = trim($_GET['search'] ?? '');
         $activeTab = trim($_GET['tab'] ?? 'classroom'); // 'classroom', 'stream', 'curriculum', 'all'
 
-        // Categories
-        $categories = $db->query("SELECT * FROM categories ORDER BY id ASC")->fetchAll();
+        // Categories (auto-ensuring Presentations & Slides exists)
+        $categories = Uploader::getMaterialCategories($db);
 
         // Subjects in student's class with material & assignment counts
         $matHiddenSubFilter = $hasVisibilityCol ? " AND m.is_hidden = 0" : "";

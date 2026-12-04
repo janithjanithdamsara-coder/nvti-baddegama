@@ -272,7 +272,7 @@ CREATE TABLE `categories` (
 
 LOCK TABLES `categories` WRITE;
 /*!40000 ALTER TABLE `categories` DISABLE KEYS */;
-INSERT INTO `categories` VALUES (1,'PDF Notes','bi-file-earmark-pdf-fill','Comprehensive lecture slide notes and handouts'),(2,'Past Papers','bi-archive-fill','Past semester and national examination papers'),(3,'Model Papers','bi-file-text-fill','Practice and model question papers with guide answers'),(4,'Tutorials & Lab Sheets','bi-journal-code','Practical exercises, worksheets and lab manuals'),(5,'Diagrams & Images','bi-file-image-fill','System architecture, network diagrams, ERD charts'),(6,'YouTube Video Lessons','bi-youtube','Curated YouTube video tutorials & online lectures'),(7,'Other Resources & Links','bi-link-45deg','Reference links, documentation, online tools & repos');
+INSERT INTO `categories` VALUES (1,'PDF Notes','bi-file-earmark-pdf-fill','Comprehensive lecture slide notes and handouts'),(2,'Past Papers','bi-archive-fill','Past semester and national examination papers'),(3,'Model Papers','bi-file-text-fill','Practice and model question papers with guide answers'),(4,'Tutorials & Lab Sheets','bi-journal-code','Practical exercises, worksheets and lab manuals'),(5,'Diagrams & Images','bi-file-image-fill','System architecture, network diagrams, ERD charts'),(6,'YouTube Video Lessons','bi-youtube','Curated YouTube video tutorials & online lectures'),(7,'Other Resources & Links','bi-link-45deg','Reference links, documentation, online tools & repos'),(8,'Presentations & Slides','bi-easel2-fill','PowerPoint (.ppt, .pptx), ODP, Google Slides & lecture presentations');
 /*!40000 ALTER TABLE `categories` ENABLE KEYS */;
 UNLOCK TABLES;
 

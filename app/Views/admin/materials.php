@@ -881,8 +881,8 @@ $isSubjectView = isset($currentSubject) && !empty($currentSubject);
           </div>
 
           <div class="mb-3">
-            <label class="form-label fw-bold text-dark small">Upload File (PDF, DOCX, PPTX, SQL, ZIP) <span class="text-danger">*</span></label>
-            <input type="file" class="form-control" name="file_upload" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.txt,.sql" required>
+            <label class="form-label fw-bold text-dark small">Upload File (PDF, DOCX, PPT, PPTX, ODP, SQL, ZIP) <span class="text-danger">*</span></label>
+            <input type="file" class="form-control" name="file_upload" accept=".pdf,.doc,.docx,.ppt,.pptx,.odp,.xls,.xlsx,.zip,.rar,.txt,.sql" required>
             <small class="text-muted">Maximum file size: 25 MB.</small>
           </div>
 
@@ -924,7 +924,6 @@ $isSubjectView = isset($currentSubject) && !empty($currentSubject);
         <?= Csrf::field() ?>
         <input type="hidden" name="subject_id" value="<?= (int)($currentSubject['id'] ?? 0) ?>">
         <input type="hidden" name="class_id" value="<?= (int)$activeClassId ?>">
-        <input type="hidden" name="category_id" value="6"> <!-- Video Lessons -->
         <input type="hidden" name="material_type" value="youtube">
 
         <div class="modal-header border-bottom py-3 px-4 bg-light">
@@ -934,17 +933,27 @@ $isSubjectView = isset($currentSubject) && !empty($currentSubject);
             </div>
             <div>
               <h6 class="modal-title fw-bold text-dark mb-0" id="addLinkModalLabel">Add YouTube Videos &amp; Resource Links</h6>
-              <small class="text-muted" style="font-size: 0.76rem;">Attach one or multiple video lessons &amp; reference links to a single classroom post</small>
+              <small class="text-muted" style="font-size: 0.76rem;">Attach video lessons, Google Slides / Canva presentations, &amp; reference links</small>
             </div>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
 
         <div class="modal-body p-4">
-          <!-- Main Post Title -->
-          <div class="mb-3">
-            <label class="form-label fw-bold text-dark small">Post / Lesson Title <span class="text-danger">*</span></label>
-            <input type="text" class="form-control form-control-sm" name="title" placeholder="e.g. Complete PHP 8 &amp; MySQL Tutorial Series" required>
+          <div class="row g-3 mb-3">
+            <!-- Main Post Title -->
+            <div class="col-12 col-md-7">
+              <label class="form-label fw-bold text-dark small">Post / Lesson Title <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-sm" name="title" placeholder="e.g. Lecture 02 Slides or PHP Tutorial Series" required>
+            </div>
+            <div class="col-12 col-md-5">
+              <label class="form-label fw-bold text-dark small">Category <span class="text-danger">*</span></label>
+              <select name="category_id" class="form-select form-select-sm" required>
+                <?php foreach ($categories as $cat): ?>
+                  <option value="<?= $cat['id'] ?>" <?= ((int)$cat['id'] === 6) ? 'selected' : '' ?>><?= e($cat['category_name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
           </div>
 
           <!-- Description -->
@@ -970,7 +979,7 @@ $isSubjectView = isset($currentSubject) && !empty($currentSubject);
                     <label class="small text-muted fw-semibold d-block mb-1" style="font-size: 0.72rem;">Resource Type</label>
                     <select name="links[0][type]" class="form-select form-select-sm">
                       <option value="youtube">YouTube Video / Playlist</option>
-                      <option value="url">External Website / Docs</option>
+                      <option value="url">Website / Slides / Docs</option>
                     </select>
                   </div>
                   <div class="col-12 col-md-4">

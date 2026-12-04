@@ -13,6 +13,7 @@ class Uploader {
         'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
         'ppt'  => ['application/vnd.ms-powerpoint'],
         'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+        'odp'  => ['application/vnd.oasis.opendocument.presentation', 'application/zip'],
         'xls'  => ['application/vnd.ms-excel'],
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
         'zip'  => ['application/zip', 'application/x-zip-compressed', 'multipart/x-zip'],
@@ -210,5 +211,28 @@ class Uploader {
         header('Content-Length: ' . filesize($realPath));
         readfile($realPath);
         exit;
+    }
+
+    /**
+     * Fetch all learning material categories, ensuring built-in defaults (including Presentations & Slides) exist.
+     */
+    public static function getMaterialCategories(PDO $db): array {
+        static $ensured = false;
+        if (!$ensured) {
+            $ensured = true;
+            $defaults = [
+                ['Presentations & Slides', 'bi-easel2-fill', 'PowerPoint (.ppt, .pptx), ODP, Google Slides & lecture presentations'],
+            ];
+            $chk = $db->prepare("SELECT id FROM categories WHERE LOWER(TRIM(category_name)) = LOWER(?) LIMIT 1");
+            $ins = $db->prepare("INSERT IGNORE INTO categories (category_name, icon, description) VALUES (?, ?, ?)");
+            foreach ($defaults as [$name, $icon, $desc]) {
+                $chk->execute([$name]);
+                if (!$chk->fetchColumn()) {
+                    $ins->execute([$name, $icon, $desc]);
+                }
+            }
+        }
+
+        return $db->query("SELECT * FROM categories ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
     }
 }

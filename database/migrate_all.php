@@ -70,6 +70,21 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
     echo "[OK] Verified `student_applications` table.\n";
 
+    // 4. Ensure Presentations & Slides category exists in categories table
+    $catChk = $db->prepare("SELECT id FROM categories WHERE LOWER(TRIM(category_name)) = LOWER(?) LIMIT 1");
+    $catChk->execute(['Presentations & Slides']);
+    if (!$catChk->fetchColumn()) {
+        $catIns = $db->prepare("INSERT IGNORE INTO categories (category_name, icon, description) VALUES (?, ?, ?)");
+        $catIns->execute([
+            'Presentations & Slides',
+            'bi-easel2-fill',
+            'PowerPoint (.ppt, .pptx), ODP, Google Slides & lecture presentations',
+        ]);
+        echo "[SUCCESS] Added category `Presentations & Slides`.\n";
+    } else {
+        echo "[OK] Category `Presentations & Slides` already exists.\n";
+    }
+
     echo "[COMPLETED] Database is 100% synchronized and healthy!\n";
 } catch (Exception $e) {
     echo "[ERROR] Migration failed: " . $e->getMessage() . "\n";

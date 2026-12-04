@@ -89,8 +89,8 @@ class TeacherController {
         $db = Database::getConnection();
         $teacherId = Auth::id();
 
-        // Categories
-        $categories = $db->query("SELECT * FROM categories ORDER BY id ASC")->fetchAll();
+        // Categories (auto-ensuring Presentations & Slides exists)
+        $categories = Uploader::getMaterialCategories($db);
 
         // Assigned Subjects & Classes for this Teacher
         $subStmt = $db->prepare("

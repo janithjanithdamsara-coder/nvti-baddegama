@@ -447,7 +447,7 @@ $selectedSubjectId = (int)($_GET['subject_id'] ?? 0);
                 $fileBadgeLabel = match ($ext) {
                   'pdf' => 'PDF File',
                   'doc', 'docx' => 'Word Doc',
-                  'ppt', 'pptx' => 'Slides (' . strtoupper($ext) . ')',
+                  'ppt', 'pptx', 'odp' => 'Slides (' . strtoupper($ext) . ')',
                   'xls', 'xlsx' => 'Spreadsheet',
                   'jpg', 'jpeg', 'png', 'webp', 'gif' => 'Image',
                   'zip', 'rar' => 'Archive',
@@ -747,7 +747,7 @@ function previewMaterial(id, title, type, url, filename) {
       previewImg.src = viewUrl;
       imageContainer.classList.remove('d-none');
       imageContainer.classList.add('d-flex');
-    } else if (['ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx', 'sql', 'txt'].includes(ext)) {
+    } else if (['ppt', 'pptx', 'odp', 'doc', 'docx', 'xls', 'xlsx', 'sql', 'txt'].includes(ext)) {
       const isText = ['sql', 'txt'].includes(ext);
       typeBadge.innerHTML = '<i data-lucide="file-text" style="width: 13px; height: 13px;" class="me-1"></i> ' + ext.toUpperCase() + (isText ? ' Script' : ' Slides/Doc');
 

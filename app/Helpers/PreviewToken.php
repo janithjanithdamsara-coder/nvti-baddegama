@@ -21,7 +21,7 @@ class PreviewToken {
     }
 
     public static function isOfficeExt(string $ext): bool {
-        return in_array(strtolower(ltrim($ext, '.')), ['ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx'], true);
+        return in_array(strtolower(ltrim($ext, '.')), ['ppt', 'pptx', 'odp', 'doc', 'docx', 'xls', 'xlsx'], true);
     }
 
     public static function isTextExt(string $ext): bool {

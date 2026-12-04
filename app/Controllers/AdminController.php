@@ -1447,8 +1447,8 @@ class AdminController {
         $subjectId = (int)($_GET['subject_id'] ?? 0);
         $tab = trim($_GET['tab'] ?? 'stream'); // 'stream', 'materials', 'assignments'
 
-        // Fetch all categories for material uploads
-        $categories = $db->query("SELECT * FROM categories ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+        // Fetch all categories for material uploads (auto-ensuring Presentations & Slides exists)
+        $categories = Uploader::getMaterialCategories($db);
 
         // Fetch all 18 official curriculum modules for quick selection
         $curriculumModules = [];
