@@ -146,7 +146,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
           ?>
             <div class="col-12 col-lg-6">
               <div class="card h-100 border rounded-4 shadow-sm bg-white overflow-hidden d-flex flex-column" style="border-top: 4px solid <?= e($accent) ?> !important;">
-                <div class="card-body p-4 d-flex flex-column flex-grow-1">
+                <div class="card-body p-4 d-flex flex-column flex-grow-1 min-w-0">
                   <!-- Card Header -->
                   <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
                     <div class="d-flex align-items-center gap-3 min-w-0">
@@ -202,15 +202,15 @@ require_once __DIR__ . '/../layouts/navbar.php';
                     <?php endif; ?>
 
                     <!-- Saved Artifacts List -->
-                    <div class="d-flex flex-column gap-2 mb-3">
+                    <div class="d-flex flex-column gap-2 mb-3 min-w-0">
                       <!-- ZIP / RAR Status -->
-                      <div class="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 border <?= $hasZip ? 'bg-white' : 'bg-light' ?>">
-                        <div class="d-flex align-items-center gap-2 min-w-0">
-                          <i class="bi bi-file-earmark-zip-fill fs-5 <?= $hasZip ? 'text-warning' : 'text-muted' ?>"></i>
-                          <div class="min-w-0">
+                      <div class="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 border <?= $hasZip ? 'bg-white' : 'bg-light' ?> overflow-hidden">
+                        <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0 overflow-hidden">
+                          <i class="bi bi-file-earmark-zip-fill fs-5 flex-shrink-0 <?= $hasZip ? 'text-warning' : 'text-muted' ?>"></i>
+                          <div class="flex-grow-1 min-w-0 overflow-hidden">
                             <div class="small fw-bold text-dark">Project Archive (ZIP/RAR)</div>
                             <?php if ($hasZip): ?>
-                              <div class="text-muted text-truncate" style="font-size: 0.76rem;">
+                              <div class="text-muted text-truncate" style="font-size: 0.76rem;" title="<?= e($proj['zip_original_name']) ?>">
                                 <?= e($proj['zip_original_name']) ?> &bull; <strong><?= e(ProjectManager::formatBytes((int)$proj['zip_size'])) ?></strong>
                               </div>
                             <?php else: ?>
@@ -226,13 +226,13 @@ require_once __DIR__ . '/../layouts/navbar.php';
                       </div>
 
                       <!-- Document Status -->
-                      <div class="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 border <?= $hasDoc ? 'bg-white' : 'bg-light' ?>">
-                        <div class="d-flex align-items-center gap-2 min-w-0">
-                          <i class="bi bi-file-earmark-richtext-fill fs-5 <?= $hasDoc ? 'text-danger' : 'text-muted' ?>"></i>
-                          <div class="min-w-0">
+                      <div class="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 border <?= $hasDoc ? 'bg-white' : 'bg-light' ?> overflow-hidden">
+                        <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0 overflow-hidden">
+                          <i class="bi bi-file-earmark-richtext-fill fs-5 flex-shrink-0 <?= $hasDoc ? 'text-danger' : 'text-muted' ?>"></i>
+                          <div class="flex-grow-1 min-w-0 overflow-hidden">
                             <div class="small fw-bold text-dark">Project Documentation (PDF/Word)</div>
                             <?php if ($hasDoc): ?>
-                              <div class="text-muted text-truncate" style="font-size: 0.76rem;">
+                              <div class="text-muted text-truncate" style="font-size: 0.76rem;" title="<?= e($proj['doc_original_name']) ?>">
                                 <?= e($proj['doc_original_name']) ?> &bull; <strong><?= e(ProjectManager::formatBytes((int)$proj['doc_size'])) ?></strong>
                               </div>
                             <?php else: ?>
@@ -254,12 +254,12 @@ require_once __DIR__ . '/../layouts/navbar.php';
 
                       <!-- External Drive / GitHub Link -->
                       <?php if ($hasLink): ?>
-                        <div class="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 border bg-white">
-                          <div class="d-flex align-items-center gap-2 min-w-0">
-                            <i class="bi bi-link-45deg fs-5 text-primary"></i>
-                            <div class="min-w-0">
+                        <div class="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 border bg-white overflow-hidden">
+                          <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0 overflow-hidden">
+                            <i class="bi bi-link-45deg fs-5 text-primary flex-shrink-0"></i>
+                            <div class="flex-grow-1 min-w-0 overflow-hidden">
                               <div class="small fw-bold text-dark">Drive / GitHub Link</div>
-                              <div class="text-primary text-truncate" style="font-size: 0.76rem;"><?= e($proj['external_link']) ?></div>
+                              <div class="text-primary text-truncate" style="font-size: 0.76rem;" title="<?= e($proj['external_link']) ?>"><?= e($proj['external_link']) ?></div>
                             </div>
                           </div>
                           <a href="<?= e($proj['external_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 flex-shrink-0">
@@ -319,46 +319,46 @@ require_once __DIR__ . '/../layouts/navbar.php';
 <!-- ================= UPLOAD / EDIT PROJECT MODAL ================= -->
 <div class="modal fade" id="projectUploadModal" tabindex="-1" aria-labelledby="projectUploadModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom py-3 px-4 bg-light">
-        <div class="d-flex align-items-center gap-2.5">
-          <div class="rounded-circle p-2 bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; color: #7A1418 !important;">
+    <form action="index.php?page=student_save_project" method="POST" enctype="multipart/form-data" id="studentProjectForm" class="modal-content border-0 rounded-4 shadow overflow-hidden">
+      <?= Csrf::field() ?>
+      <input type="hidden" name="track_id" id="modalTrackId" value="">
+
+      <div class="modal-header border-bottom py-3 px-4 bg-light flex-shrink-0">
+        <div class="d-flex align-items-center gap-2.5 min-w-0">
+          <div class="rounded-circle p-2 bg-danger-subtle text-danger d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; color: #7A1418 !important;">
             <i class="bi bi-layers-fill fs-5"></i>
           </div>
-          <div>
-            <h5 class="modal-title fw-bold text-dark mb-0" id="projectUploadModalTitle">Upload Final Project</h5>
-            <small class="text-muted" id="projectUploadModalSub"></small>
+          <div class="min-w-0">
+            <h5 class="modal-title fw-bold text-dark mb-0 text-truncate" id="projectUploadModalTitle">Upload Final Project</h5>
+            <small class="text-muted d-block text-truncate" id="projectUploadModalSub"></small>
           </div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
-      <form action="index.php?page=student_save_project" method="POST" enctype="multipart/form-data" id="studentProjectForm">
-        <?= Csrf::field() ?>
-        <input type="hidden" name="track_id" id="modalTrackId" value="">
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label for="modalProjectTitle" class="form-label fw-semibold small text-dark">Project Title (ව්‍යාපෘතියේ නම)</label>
+          <input type="text" class="form-control" name="project_title" id="modalProjectTitle" maxlength="200" placeholder="e.g., NVTI Inventory & Billing Web App">
+        </div>
 
-        <div class="modal-body p-4">
-          <div class="mb-3">
-            <label for="modalProjectTitle" class="form-label fw-semibold small text-dark">Project Title / ව්‍යාපෘතියේ නම</label>
-            <input type="text" class="form-control" name="project_title" id="modalProjectTitle" maxlength="200" placeholder="e.g., NVTI Inventory & Billing Web App">
-          </div>
+        <div class="mb-3">
+          <label for="modalProjectNotes" class="form-label fw-semibold small text-dark">Short Description / Tools &amp; Technologies Used</label>
+          <textarea class="form-control" name="notes" id="modalProjectNotes" rows="2" placeholder="e.g., Built with PHP, MySQL, Bootstrap 5 / Figma / Flutter..."></textarea>
+        </div>
 
-          <div class="mb-3">
-            <label for="modalProjectNotes" class="form-label fw-semibold small text-dark">Short Description / Tools &amp; Technologies Used</label>
-            <textarea class="form-control" name="notes" id="modalProjectNotes" rows="2" placeholder="e.g., Built with PHP, MySQL, Bootstrap 5 / Figma / Flutter..."></textarea>
-          </div>
-
-          <div class="row g-3 mb-3">
-            <!-- ZIP Upload -->
-            <div class="col-12 col-md-6">
-              <div class="p-3 rounded-3 border bg-light h-100">
-                <label for="modalZipFile" class="form-label fw-bold small text-dark mb-1">
-                  <i class="bi bi-file-earmark-zip-fill text-warning me-1"></i> Project Source (<code>.zip</code> / <code>.rar</code>)
-                </label>
-                <div class="text-muted mb-2" style="font-size: 0.75rem;">Maximum file size: <strong>100 MB</strong>. Leave empty to keep existing file.</div>
+        <div class="row g-3 mb-3">
+          <!-- ZIP Upload -->
+          <div class="col-12 col-md-6">
+            <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-column">
+              <label for="modalZipFile" class="form-label fw-bold small text-dark mb-1">
+                <i class="bi bi-file-earmark-zip-fill text-warning me-1"></i> Project Source (<code>.zip</code> / <code>.rar</code>)
+              </label>
+              <div class="text-muted mb-2" style="font-size: 0.75rem;">Max: <strong>100 MB</strong>. Leave empty to keep existing.</div>
+              <div class="mt-auto">
                 <input type="file" class="form-control form-control-sm" name="zip_file" id="modalZipFile" accept=".zip,.rar">
 
-                <div id="existingZipBox" class="mt-2 p-2 rounded-2 bg-white border small d-none">
+                <div id="existingZipBox" class="mt-2 p-2 rounded-2 bg-white border small d-none overflow-hidden">
                   <div class="text-success fw-semibold text-truncate" id="existingZipName"></div>
                   <div class="form-check mt-1">
                     <input class="form-check-input" type="checkbox" name="remove_zip" value="1" id="modalRemoveZip">
@@ -369,17 +369,19 @@ require_once __DIR__ . '/../layouts/navbar.php';
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Document Upload -->
-            <div class="col-12 col-md-6">
-              <div class="p-3 rounded-3 border bg-light h-100">
-                <label for="modalDocFile" class="form-label fw-bold small text-dark mb-1">
-                  <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Documentation (<code>.pdf</code> / <code>.doc</code> / <code>.docx</code>)
-                </label>
-                <div class="text-muted mb-2" style="font-size: 0.75rem;">Maximum file size: <strong>25 MB</strong>. Leave empty to keep existing file.</div>
+          <!-- Document Upload -->
+          <div class="col-12 col-md-6">
+            <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-column">
+              <label for="modalDocFile" class="form-label fw-bold small text-dark mb-1">
+                <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Documentation (<code>.pdf</code> / <code>.doc</code> / <code>.docx</code>)
+              </label>
+              <div class="text-muted mb-2" style="font-size: 0.75rem;">Max: <strong>25 MB</strong>. Leave empty to keep existing.</div>
+              <div class="mt-auto">
                 <input type="file" class="form-control form-control-sm" name="doc_file" id="modalDocFile" accept=".pdf,.doc,.docx">
 
-                <div id="existingDocBox" class="mt-2 p-2 rounded-2 bg-white border small d-none">
+                <div id="existingDocBox" class="mt-2 p-2 rounded-2 bg-white border small d-none overflow-hidden">
                   <div class="text-success fw-semibold text-truncate" id="existingDocName"></div>
                   <div class="form-check mt-1">
                     <input class="form-check-input" type="checkbox" name="remove_doc" value="1" id="modalRemoveDoc">
@@ -391,26 +393,26 @@ require_once __DIR__ . '/../layouts/navbar.php';
               </div>
             </div>
           </div>
-
-          <div class="mb-2">
-            <label for="modalExternalLink" class="form-label fw-semibold small text-dark">
-              <i class="bi bi-link-45deg text-primary me-1"></i> Google Drive / GitHub Link (Optional)
-            </label>
-            <input type="url" class="form-control" name="external_link" id="modalExternalLink" maxlength="500" placeholder="https://drive.google.com/... or https://github.com/username/repo">
-            <div class="form-text small">If your project ZIP exceeds 100MB, upload it to Google Drive or GitHub and paste the link here.</div>
-          </div>
-
-          <div id="clientSizeAlert" class="alert alert-danger py-2 px-3 small mt-3 d-none"></div>
         </div>
 
-        <div class="modal-footer bg-light border-top px-4 py-3 d-flex justify-content-between align-items-center">
-          <button type="button" class="btn btn-light border rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm" id="projectSubmitBtn" style="background: #7A1418; border-color: #7A1418;">
-            <i class="bi bi-check-circle-fill me-1"></i> Save Project
-          </button>
+        <div class="mb-1">
+          <label for="modalExternalLink" class="form-label fw-semibold small text-dark">
+            <i class="bi bi-link-45deg text-primary me-1"></i> Google Drive / GitHub Link (Optional)
+          </label>
+          <input type="url" class="form-control" name="external_link" id="modalExternalLink" maxlength="500" placeholder="https://drive.google.com/... or https://github.com/username/repo">
+          <div class="form-text small">If your project ZIP exceeds 100MB, upload it to Google Drive or GitHub and paste the link here.</div>
         </div>
-      </form>
-    </div>
+
+        <div id="clientSizeAlert" class="alert alert-danger py-2 px-3 small mt-3 mb-0 d-none"></div>
+      </div>
+
+      <div class="modal-footer bg-light border-top px-4 py-3 d-flex justify-content-between align-items-center flex-shrink-0">
+        <button type="button" class="btn btn-light border rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm" id="projectSubmitBtn" style="background: #7A1418; border-color: #7A1418;">
+          <i class="bi bi-check-circle-fill me-1"></i> Save Project
+        </button>
+      </div>
+    </form>
   </div>
 </div>
 
