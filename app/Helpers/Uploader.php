@@ -16,8 +16,8 @@ class Uploader {
         'odp'  => ['application/vnd.oasis.opendocument.presentation', 'application/zip'],
         'xls'  => ['application/vnd.ms-excel'],
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
-        'zip'  => ['application/zip', 'application/x-zip-compressed', 'multipart/x-zip'],
-        'rar'  => ['application/x-rar-compressed', 'application/octet-stream'],
+        'zip'  => ['application/zip', 'application/x-zip', 'application/x-zip-compressed', 'multipart/x-zip'],
+        'rar'  => ['application/x-rar', 'application/x-rar-compressed', 'application/vnd.rar', 'application/octet-stream'],
         'jpg'  => ['image/jpeg'],
         'jpeg' => ['image/jpeg'],
         'png'  => ['image/png'],
@@ -29,7 +29,7 @@ class Uploader {
     /**
      * Upload a single file safely
      */
-    public static function upload(array $file, string $targetFolder, ?array $allowedExts = null): array {
+    public static function upload(array $file, string $targetFolder, ?array $allowedExts = null, ?int $maxSize = null): array {
         if (!isset($file['error']) || is_array($file['error'])) {
             return ['success' => false, 'error' => 'Invalid upload request.'];
         }
@@ -41,13 +41,15 @@ class Uploader {
                 return ['success' => false, 'error' => 'No file was uploaded.'];
             case UPLOAD_ERR_INI_SIZE:
             case UPLOAD_ERR_FORM_SIZE:
-                return ['success' => false, 'error' => 'File size exceeds system upload limits.'];
+                return ['success' => false, 'error' => 'File size exceeds server PHP upload_max_filesize / post_max_size limit.'];
             default:
                 return ['success' => false, 'error' => 'Unknown upload error occurred.'];
         }
 
-        if ($file['size'] > MAX_UPLOAD_SIZE) {
-            return ['success' => false, 'error' => 'File size exceeds maximum limit of 25MB.'];
+        $effectiveMaxSize = $maxSize ?? MAX_UPLOAD_SIZE;
+        if ($file['size'] > $effectiveMaxSize) {
+            $maxMb = round($effectiveMaxSize / (1024 * 1024));
+            return ['success' => false, 'error' => "File size exceeds maximum limit of {$maxMb}MB."];
         }
 
         $originalName = basename($file['name']);

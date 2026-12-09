@@ -53,5 +53,5 @@ RedirectMatch 403 ^/storage/logs/.*$
     Header unset X-Powered-By
 </IfModule>
 
-# 6. Request Limit (25 MB max body size)
-LimitRequestBody 26214400
+# 6. Request Limit (105 MB max body size to support 100 MB Final Project ZIP uploads)
+LimitRequestBody 110100480

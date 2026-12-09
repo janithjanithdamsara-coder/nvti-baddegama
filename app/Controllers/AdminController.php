@@ -3410,4 +3410,95 @@ class AdminController {
         header("Location: index.php?page=admin_email_settings&tab=compose#emailHistorySection");
         exit;
     }
+
+    /**
+     * Admin: Final Projects Tracker & Dynamic Track Manager
+     */
+    public function projects(): void {
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+        $viewData = ProjectManager::prepareTrackerViewData($_GET, 'active');
+        extract($viewData);
+
+        $pageTitle = "Final Projects Tracker & Track Manager";
+        require_once __DIR__ . '/../Views/admin/projects.php';
+    }
+
+    /**
+     * Admin: Review & Update Status/Comment on a Student Project
+     */
+    public function reviewProject(): void {
+        Csrf::checkOrAbort();
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+
+        $projectId = (int)($_POST['project_id'] ?? 0);
+        $status = trim($_POST['status'] ?? 'submitted');
+        $comment = trim($_POST['reviewer_comment'] ?? '');
+        $returnUrl = $_POST['return_url'] ?? 'index.php?page=admin_projects';
+
+        $res = ProjectManager::reviewProject($projectId, $status, $comment, Auth::id());
+        if ($res['success']) {
+            Auth::logAudit(Auth::id(), 'REVIEW_FINAL_PROJECT', "Admin updated project #$projectId status to $status");
+            Flash::success("Project review status updated successfully.");
+        } else {
+            Flash::error($res['error'] ?? "Failed to update project review.");
+        }
+
+        header("Location: $returnUrl");
+        exit;
+    }
+
+    /**
+     * Admin: Add or Edit a Project Track
+     */
+    public function saveProjectTrack(): void {
+        Csrf::checkOrAbort();
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+
+        $trackId = isset($_POST['track_id']) && $_POST['track_id'] !== '' ? (int)$_POST['track_id'] : null;
+        $returnUrl = $_POST['return_url'] ?? 'index.php?page=admin_projects';
+
+        $res = ProjectManager::saveTrack($trackId, $_POST);
+        if ($res['success']) {
+            $verb = ($res['action'] === 'updated') ? 'updated' : 'added';
+            Auth::logAudit(Auth::id(), 'SAVE_PROJECT_TRACK', "Admin $verb project track #" . $res['id'] . " (" . ($_POST['title'] ?? '') . ")");
+            Flash::success("Project track has been {$verb} successfully.");
+        } else {
+            Flash::error($res['error'] ?? "Failed to save project track.");
+        }
+
+        header("Location: $returnUrl");
+        exit;
+    }
+
+    /**
+     * Admin: Toggle Active / Hidden state of a Project Track
+     */
+    public function toggleProjectTrack(): void {
+        Csrf::checkOrAbort();
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+
+        $trackId = (int)($_POST['track_id'] ?? 0);
+        $returnUrl = $_POST['return_url'] ?? 'index.php?page=admin_projects';
+
+        $res = ProjectManager::toggleTrackStatus($trackId);
+        if ($res['success']) {
+            $stateText = ((int)$res['is_active'] === 1) ? 'activated' : 'hidden';
+            Auth::logAudit(Auth::id(), 'TOGGLE_PROJECT_TRACK', "Admin {$stateText} project track #{$trackId} ({$res['title']})");
+            Flash::success("Track \"" . htmlspecialchars((string)$res['title']) . "\" has been {$stateText}.");
+        } else {
+            Flash::error($res['error'] ?? "Failed to toggle track status.");
+        }
+
+        header("Location: $returnUrl");
+        exit;
+    }
+
+    /**
+     * Admin: Export Final Projects Tracker CSV
+     */
+    public function exportProjectsCsv(): void {
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+        $viewData = ProjectManager::prepareTrackerViewData($_GET, 'active');
+        ProjectManager::streamTrackerCsv($viewData['tracks'], $viewData['students']);
+    }
 }

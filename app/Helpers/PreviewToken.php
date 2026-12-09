@@ -44,7 +44,7 @@ class PreviewToken {
     }
 
     public static function verify(string $kind, int $id, int $exp, string $sig): bool {
-        if (!in_array($kind, ['material', 'paper'], true) || $id <= 0 || $exp < time() || $sig === '') {
+        if (!in_array($kind, ['material', 'paper', 'project_doc'], true) || $id <= 0 || $exp < time() || $sig === '') {
             return false;
         }
         $expected = self::makeSignature($kind, $id, $exp);

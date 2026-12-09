@@ -96,6 +96,10 @@ $roleBadgeText = match ($role) {
         <i data-lucide="clipboard-check" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Assignments Overview</span>
       </a>
+      <a href="index.php?page=admin_projects" class="sidebar-link <?= $currentRoute === 'admin_projects' ? 'active' : '' ?>" title="Final Projects Tracker">
+        <i data-lucide="layers" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Final Projects Tracker</span>
+      </a>
       <a href="index.php?page=admin_logs" class="sidebar-link <?= $currentRoute === 'admin_logs' ? 'active' : '' ?>" title="Security & Audit Logs">
         <i data-lucide="shield" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Security &amp; Audit Logs</span>
@@ -131,6 +135,10 @@ $roleBadgeText = match ($role) {
       <a href="index.php?page=teacher_submissions" class="sidebar-link <?= $currentRoute === 'teacher_submissions' ? 'active' : '' ?>" title="Submissions & Grading">
         <i data-lucide="clipboard-check" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Submissions &amp; Grading</span>
+      </a>
+      <a href="index.php?page=teacher_projects" class="sidebar-link <?= $currentRoute === 'teacher_projects' ? 'active' : '' ?>" title="Final Projects Tracker">
+        <i data-lucide="layers" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Final Projects Tracker</span>
       </a>
       <a href="index.php?page=teacher_timetable" class="sidebar-link <?= $currentRoute === 'teacher_timetable' ? 'active' : '' ?>" title="Teaching Schedule">
         <i data-lucide="clock" class="sidebar-icon"></i>
@@ -177,6 +185,10 @@ $roleBadgeText = match ($role) {
       <a href="index.php?page=student_assignments" class="sidebar-link <?= $currentRoute === 'student_assignments' ? 'active' : '' ?>" title="My Assignments & Marks">
         <i data-lucide="file-edit" class="sidebar-icon"></i>
         <span class="sidebar-link-text">My Assignments &amp; Marks</span>
+      </a>
+      <a href="index.php?page=student_projects" class="sidebar-link <?= $currentRoute === 'student_projects' ? 'active' : '' ?>" title="Final Projects">
+        <i data-lucide="layers" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Final Projects</span>
       </a>
       <a href="index.php?page=student_attendance" class="sidebar-link <?= $currentRoute === 'student_attendance' ? 'active' : '' ?>" title="Attendance & Eligibility">
         <i data-lucide="trending-up" class="sidebar-icon"></i>

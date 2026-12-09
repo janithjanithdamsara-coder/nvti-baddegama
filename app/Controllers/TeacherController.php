@@ -1115,4 +1115,49 @@ class TeacherController {
         header("Location: $returnUrl");
         exit;
     }
+
+    /**
+     * Lecturer / Sir: Final Projects Tracker
+     */
+    public function projects(): void {
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+        $viewData = ProjectManager::prepareTrackerViewData($_GET, 'active');
+        extract($viewData);
+
+        $pageTitle = "Final Projects Tracker (Sir Panel)";
+        require_once __DIR__ . '/../Views/admin/projects.php';
+    }
+
+    /**
+     * Lecturer / Sir: Review a student's Final Project submission
+     */
+    public function reviewProject(): void {
+        Csrf::checkOrAbort();
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+
+        $projectId = (int)($_POST['project_id'] ?? 0);
+        $status = trim($_POST['status'] ?? 'submitted');
+        $comment = trim($_POST['reviewer_comment'] ?? '');
+        $returnUrl = $_POST['return_url'] ?? 'index.php?page=teacher_projects';
+
+        $res = ProjectManager::reviewProject($projectId, $status, $comment, Auth::id());
+        if ($res['success']) {
+            Auth::logAudit(Auth::id(), 'REVIEW_FINAL_PROJECT', "Instructor updated project #$projectId status to $status");
+            Flash::success("Project review status updated successfully.");
+        } else {
+            Flash::error($res['error'] ?? "Failed to update project review.");
+        }
+
+        header("Location: $returnUrl");
+        exit;
+    }
+
+    /**
+     * Lecturer / Sir: Export Final Projects Tracker CSV
+     */
+    public function exportProjectsCsv(): void {
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+        $viewData = ProjectManager::prepareTrackerViewData($_GET, 'active');
+        ProjectManager::streamTrackerCsv($viewData['tracks'], $viewData['students']);
+    }
 }

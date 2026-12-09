@@ -900,4 +900,80 @@ class StudentController {
         header("Location: index.php?page=student_documents");
         exit;
     }
+
+    /**
+     * Student Final Projects Portal (Graphic, Web, Desktop, Mobile & Admin-defined tracks)
+     */
+    public function projects(): void {
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+
+        $studentId = Auth::id();
+        $db = Database::getConnection();
+
+        $stmt = $db->prepare("
+            SELECT sp.*, c.class_name, co.course_name
+            FROM student_profiles sp
+            LEFT JOIN classes c ON sp.class_id = c.id
+            LEFT JOIN courses co ON sp.course_id = co.id
+            WHERE sp.user_id = ?
+        ");
+        $stmt->execute([$studentId]);
+        $profile = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $summary = ProjectManager::getStudentSummary($studentId);
+        $tracks = $summary['tracks'];
+        $projects = $summary['projects'];
+
+        $pageTitle = "My Final Projects (NVQ Level 5)";
+        require_once __DIR__ . '/../Views/student/projects.php';
+    }
+
+    /**
+     * Save or Update (Edit / Replace anytime) a Final Project submission
+     */
+    public function saveProject(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: index.php?page=student_projects");
+            exit;
+        }
+
+        Csrf::checkOrAbort();
+        require_once __DIR__ . '/../Helpers/ProjectManager.php';
+
+        // Detect PHP post_max_size overflow when $_POST & $_FILES arrive empty
+        if (empty($_POST) && !empty($_SERVER['CONTENT_LENGTH'])) {
+            Flash::error("The uploaded file exceeds the server's POST size limit. Please keep ZIP/RAR files under 100MB or share a Google Drive / GitHub link.");
+            header("Location: index.php?page=student_projects");
+            exit;
+        }
+
+        $studentId = Auth::id();
+        $trackId = (int)($_POST['track_id'] ?? 0);
+
+        $db = Database::getConnection();
+        $batchStmt = $db->prepare("SELECT class_id FROM student_profiles WHERE user_id = ? LIMIT 1");
+        $batchStmt->execute([$studentId]);
+        $batchId = $batchStmt->fetchColumn();
+        $batchId = $batchId !== false ? (int)$batchId : null;
+
+        $res = ProjectManager::saveStudentProject(
+            $studentId,
+            $batchId,
+            $trackId,
+            $_POST,
+            $_FILES['zip_file'] ?? null,
+            $_FILES['doc_file'] ?? null
+        );
+
+        if (!$res['success']) {
+            Flash::error($res['error'] ?? "Failed to save project submission.");
+        } else {
+            $verb = ($res['action'] === 'updated') ? 'updated' : 'saved';
+            Auth::logAudit($studentId, 'STUDENT_SAVE_FINAL_PROJECT', "Student $verb project for track: " . ($res['track_title'] ?? "#$trackId"));
+            Flash::success("<strong>" . htmlspecialchars((string)$res['track_title']) . "</strong> has been successfully {$verb}!");
+        }
+
+        header("Location: index.php?page=student_projects");
+        exit;
+    }
 }

@@ -261,6 +261,21 @@ switch ($page) {
     case 'admin_get_student_documents':
         (new AdminController())->getStudentDocumentsJson();
         break;
+    case 'admin_projects':
+        (new AdminController())->projects();
+        break;
+    case 'admin_review_project':
+        (new AdminController())->reviewProject();
+        break;
+    case 'admin_save_project_track':
+        (new AdminController())->saveProjectTrack();
+        break;
+    case 'admin_toggle_project_track':
+        (new AdminController())->toggleProjectTrack();
+        break;
+    case 'admin_export_projects':
+        (new AdminController())->exportProjectsCsv();
+        break;
     case 'admin_logs':
         (new AdminController())->logs();
         break;
@@ -350,6 +365,15 @@ switch ($page) {
     case 'teacher_verify_document':
         (new TeacherController())->verifyDocument();
         break;
+    case 'teacher_projects':
+        (new TeacherController())->projects();
+        break;
+    case 'teacher_review_project':
+        (new TeacherController())->reviewProject();
+        break;
+    case 'teacher_export_projects':
+        (new TeacherController())->exportProjectsCsv();
+        break;
 
     // ---------------- STUDENT ROUTES ----------------
     case 'student_dashboard':
@@ -391,6 +415,12 @@ switch ($page) {
         break;
     case 'student_upload_document':
         (new StudentController())->uploadDocument();
+        break;
+    case 'student_projects':
+        (new StudentController())->projects();
+        break;
+    case 'student_save_project':
+        (new StudentController())->saveProject();
         break;
 
     // ---------------- SECURE DOWNLOAD HANDLERS ----------------
@@ -560,6 +590,18 @@ switch ($page) {
                 http_response_code(404);
                 die("File not found.");
             }
+            $filePath = MATERIAL_UPLOAD_PATH . DIRECTORY_SEPARATOR . $row['file_path'];
+            $fileName = $row['original_filename'] ?: basename($filePath);
+        } elseif ($kind === 'project_doc') {
+            $stmt = $db->prepare("SELECT doc_filename, doc_original_name FROM student_projects WHERE id = ?");
+            $stmt->execute([$id]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row || empty($row['doc_filename'])) {
+                http_response_code(404);
+                die("File not found.");
+            }
+            $filePath = PROJECT_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($row['doc_filename']);
+            $fileName = $row['doc_original_name'] ?: basename($filePath);
         } else {
             $stmt = $db->prepare("SELECT file_path, original_filename FROM exam_papers WHERE id = ?");
             $stmt->execute([$id]);
@@ -568,10 +610,10 @@ switch ($page) {
                 http_response_code(404);
                 die("File not found.");
             }
+            $filePath = MATERIAL_UPLOAD_PATH . DIRECTORY_SEPARATOR . $row['file_path'];
+            $fileName = $row['original_filename'] ?: basename($filePath);
         }
 
-        $filePath = MATERIAL_UPLOAD_PATH . DIRECTORY_SEPARATOR . $row['file_path'];
-        $fileName = $row['original_filename'] ?: basename($filePath);
         Uploader::streamInlineView($filePath, $fileName);
         break;
 
@@ -695,6 +737,75 @@ switch ($page) {
         $filePath = SUBMISSION_UPLOAD_PATH . DIRECTORY_SEPARATOR . $sub['file_path'];
         $fileName = $sub['original_filename'] ?: basename($filePath);
         Uploader::streamDownload($filePath, $fileName);
+        break;
+
+    case 'download_project_file':
+        Auth::requireLogin();
+        require_once __DIR__ . '/app/Helpers/ProjectManager.php';
+        $projectId = (int)($_GET['id'] ?? 0);
+        $fileType  = trim((string)($_GET['type'] ?? 'zip')); // 'zip' or 'doc'
+        $proj = ProjectManager::getProjectById($projectId);
+
+        if (!$proj || !in_array($fileType, ['zip', 'doc'], true)) {
+            http_response_code(404);
+            die("Project file not found.");
+        }
+
+        $currentRole = Auth::role();
+        $currentId   = Auth::id();
+        $isOwner     = ($currentRole === 'student' && (int)$proj['student_id'] === $currentId);
+        $isStaff     = in_array($currentRole, ['admin', 'teacher'], true);
+        if (!$isOwner && !$isStaff) {
+            http_response_code(403);
+            die("Unauthorized access to this student project file.");
+        }
+
+        $storedName = ($fileType === 'zip') ? $proj['zip_filename'] : $proj['doc_filename'];
+        $origName   = ($fileType === 'zip') ? $proj['zip_original_name'] : $proj['doc_original_name'];
+        if (empty($storedName)) {
+            http_response_code(404);
+            die("Requested project file has not been uploaded.");
+        }
+
+        $filePath = PROJECT_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($storedName);
+        $downloadName = $origName ?: basename($filePath);
+        Uploader::streamDownload($filePath, $downloadName);
+        break;
+
+    case 'view_project_doc':
+        Auth::requireLogin();
+        require_once __DIR__ . '/app/Helpers/ProjectManager.php';
+        $projectId = (int)($_GET['id'] ?? 0);
+        $proj = ProjectManager::getProjectById($projectId);
+
+        if (!$proj || empty($proj['doc_filename'])) {
+            http_response_code(404);
+            die("Project documentation file not found.");
+        }
+
+        $currentRole = Auth::role();
+        $currentId   = Auth::id();
+        $isOwner     = ($currentRole === 'student' && (int)$proj['student_id'] === $currentId);
+        $isStaff     = in_array($currentRole, ['admin', 'teacher'], true);
+        if (!$isOwner && !$isStaff) {
+            http_response_code(403);
+            die("Unauthorized access to this project document.");
+        }
+
+        $filePath = PROJECT_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($proj['doc_filename']);
+        $fileName = $proj['doc_original_name'] ?: basename($filePath);
+        $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+        if (empty($_GET['raw']) && (PreviewToken::isOfficeExt($ext) || PreviewToken::isTextExt($ext))) {
+            PreviewToken::renderStandaloneViewer(
+                ($proj['project_title'] ?: $proj['track_title']) . ' - ' . $proj['student_name'],
+                'project_doc',
+                $projectId,
+                $filePath,
+                $fileName,
+                'index.php?page=download_project_file&id=' . $projectId . '&type=doc'
+            );
+        }
+        Uploader::streamInlineView($filePath, $fileName);
         break;
 
     default:
