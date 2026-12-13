@@ -56,6 +56,10 @@ class AdminController {
             ORDER BY al.created_at DESC LIMIT 6
         ")->fetchAll();
 
+        // Live VPS & Website Storage Telemetry
+        require_once __DIR__ . '/../Helpers/MasterManager.php';
+        $storageSummary = MasterManager::getServerStorageSummary(false);
+
         $pageTitle = "Admin Dashboard";
         require_once __DIR__ . '/../Views/admin/dashboard.php';
     }

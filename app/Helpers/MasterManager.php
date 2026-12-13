@@ -578,20 +578,259 @@ class MasterManager {
     /**
      * Calculate directory size and file count
      */
-    public static function getDirectoryStats(string $dir): array {
+    public static function getDirectoryStats(string $dir, array $excludeDirNames = []): array {
         $bytes = 0;
         $files = 0;
         if (!is_dir($dir)) {
             return ['bytes' => 0, 'files' => 0];
         }
-        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $file) {
-            if ($file->isFile() && $file->getFilename() !== '.htaccess') {
-                $bytes += $file->getSize();
-                $files++;
+        try {
+            $dirIter = new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS);
+            $filterIter = new RecursiveCallbackFilterIterator($dirIter, function ($current) use ($excludeDirNames) {
+                if ($current->isDir() && in_array($current->getFilename(), $excludeDirNames, true)) {
+                    return false;
+                }
+                return true;
+            });
+            $it = new RecursiveIteratorIterator($filterIter, RecursiveIteratorIterator::LEAVES_ONLY);
+            foreach ($it as $file) {
+                if ($file->isFile() && $file->getFilename() !== '.htaccess') {
+                    $sz = @$file->getSize();
+                    if ($sz !== false) {
+                        $bytes += (int)$sz;
+                        $files++;
+                    }
+                }
             }
+        } catch (Throwable $e) {
+            error_log('MasterManager::getDirectoryStats error: ' . $e->getMessage());
         }
         return ['bytes' => $bytes, 'files' => $files];
+    }
+
+    /**
+     * Get live MySQL/MariaDB database size and per-table breakdown
+     */
+    public static function getDatabaseStorageStats(int $topTablesLimit = 10): array {
+        $totalBytes = 0;
+        $totalRows = 0;
+        $tables = [];
+        $dbVersion = 'N/A';
+
+        try {
+            $db = Database::getConnection();
+            $dbVersion = (string)($db->query("SELECT VERSION()")->fetchColumn() ?: 'N/A');
+            $stmt = $db->query("
+                SELECT TABLE_NAME AS table_name,
+                       COALESCE(TABLE_ROWS, 0) AS table_rows,
+                       COALESCE(DATA_LENGTH, 0) + COALESCE(INDEX_LENGTH, 0) AS total_bytes
+                FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE()
+                ORDER BY total_bytes DESC
+            ");
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as $r) {
+                $b = (int)($r['total_bytes'] ?? 0);
+                $rc = (int)($r['table_rows'] ?? 0);
+                $totalBytes += $b;
+                $totalRows += $rc;
+                if (count($tables) < $topTablesLimit) {
+                    $tables[] = [
+                        'name'  => (string)$r['table_name'],
+                        'rows'  => $rc,
+                        'bytes' => $b,
+                    ];
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('MasterManager::getDatabaseStorageStats error: ' . $e->getMessage());
+        }
+
+        return [
+            'db_version'   => $dbVersion,
+            'total_bytes'  => $totalBytes,
+            'total_rows'   => $totalRows,
+            'table_count'  => count($tables),
+            'top_tables'   => $tables,
+        ];
+    }
+
+    /**
+     * Find top N largest files across uploads & website media
+     */
+    public static function getLargestPortalFiles(int $limit = 10): array {
+        $files = [];
+        $scanDirs = [
+            'Final Projects'      => PROJECT_UPLOAD_PATH,
+            'Materials & Papers'  => MATERIAL_UPLOAD_PATH,
+            'Submissions'         => SUBMISSION_UPLOAD_PATH,
+            'Assignments'         => ASSIGNMENT_UPLOAD_PATH,
+            'Student Docs'        => DOCUMENT_UPLOAD_PATH,
+            'Profiles'            => PROFILE_UPLOAD_PATH,
+            'Recycle Bin'         => UPLOAD_PATH . DIRECTORY_SEPARATOR . '_trash',
+            'Website Media'       => BASE_PATH . DIRECTORY_SEPARATOR . 'assets',
+        ];
+
+        foreach ($scanDirs as $label => $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+            try {
+                $it = new RecursiveIteratorIterator(
+                    new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+                    RecursiveIteratorIterator::LEAVES_ONLY
+                );
+                foreach ($it as $f) {
+                    if (!$f->isFile() || $f->getFilename() === '.htaccess') {
+                        continue;
+                    }
+                    $sz = @$f->getSize();
+                    if ($sz === false || $sz <= 0) {
+                        continue;
+                    }
+                    $files[] = [
+                        'category' => $label,
+                        'name'     => $f->getFilename(),
+                        'size'     => (int)$sz,
+                        'modified' => @$f->getMTime() ?: 0,
+                    ];
+                }
+            } catch (Throwable $e) {
+                // ignore unreadable path
+            }
+        }
+
+        // Also check large top-level media files in BASE_PATH (e.g. hero MP4 video)
+        $rootEntries = @scandir(BASE_PATH);
+        if (is_array($rootEntries)) {
+            foreach ($rootEntries as $entry) {
+                if ($entry === '.' || $entry === '..' || str_starts_with($entry, '.')) {
+                    continue;
+                }
+                $full = BASE_PATH . DIRECTORY_SEPARATOR . $entry;
+                if (is_file($full)) {
+                    $sz = @filesize($full);
+                    if ($sz !== false && $sz >= 1048576) { // >= 1 MB
+                        $files[] = [
+                            'category' => 'Website Root',
+                            'name'     => $entry,
+                            'size'     => (int)$sz,
+                            'modified' => @filemtime($full) ?: 0,
+                        ];
+                    }
+                }
+            }
+        }
+
+        usort($files, static fn(array $a, array $b): int => $b['size'] <=> $a['size']);
+        return array_slice($files, 0, $limit);
+    }
+
+    /**
+     * Comprehensive Live VPS + Website + Database Storage Summary
+     * Shared across Master Dashboard, Master Storage Center, and Admin Dashboard.
+     */
+    public static function getServerStorageSummary(bool $includeDeepDetails = false): array {
+        $uploads = self::getStorageBreakdown();
+
+        // Measure entire website footprint excluding storage/uploads (counted in $uploads) & .git metadata separately
+        $webCore = self::getDirectoryStats(BASE_PATH, ['.git', 'uploads']);
+        $gitMeta = self::getDirectoryStats(BASE_PATH . DIRECTORY_SEPARATOR . '.git');
+        $webUploadsBytes = (int)$uploads['total_bytes'];
+        $webCoreBytes    = (int)$webCore['bytes'];
+        $webGitBytes     = (int)$gitMeta['bytes'];
+        $webTotalBytes   = $webCoreBytes + $webUploadsBytes + $webGitBytes;
+        $webTotalFiles   = (int)$webCore['files'] + (int)$uploads['total_files'];
+
+        $dbStats = self::getDatabaseStorageStats($includeDeepDetails ? 12 : 5);
+        $dbBytes = (int)$dbStats['total_bytes'];
+        $portalCombinedBytes = $webTotalBytes + $dbBytes;
+
+        // VPS / Server Disk Partition Space
+        $diskTotalRaw = @disk_total_space(BASE_PATH);
+        $diskFreeRaw  = @disk_free_space(BASE_PATH);
+        $diskTotal    = ($diskTotalRaw !== false && $diskTotalRaw > 0) ? (float)$diskTotalRaw : 0.0;
+        $diskFree     = ($diskFreeRaw !== false && $diskFreeRaw >= 0) ? (float)$diskFreeRaw : 0.0;
+        $diskUsed     = max(0.0, $diskTotal - $diskFree);
+        $osOtherBytes = max(0.0, $diskUsed - $portalCombinedBytes);
+
+        $diskUsedPct = $diskTotal > 0 ? round(($diskUsed / $diskTotal) * 100, 1) : 0.0;
+        $diskFreePct = $diskTotal > 0 ? round(($diskFree / $diskTotal) * 100, 1) : 0.0;
+
+        // Stacked progress bar percentages relative to total VPS disk
+        $pctUploads = $diskTotal > 0 ? round(($webUploadsBytes / $diskTotal) * 100, 2) : 0.0;
+        $pctWebCore = $diskTotal > 0 ? round((($webCoreBytes + $webGitBytes) / $diskTotal) * 100, 2) : 0.0;
+        $pctDb      = $diskTotal > 0 ? round(($dbBytes / $diskTotal) * 100, 2) : 0.0;
+        $pctOsOther = $diskTotal > 0 ? round(($osOtherBytes / $diskTotal) * 100, 2) : 0.0;
+
+        // Health Level & Warning Alerts
+        if ($diskUsedPct >= 85.0) {
+            $healthStatus = 'critical';
+            $healthLabel  = 'Critical — Low Disk Space';
+            $healthBadge  = 'bg-danger-subtle text-danger border-danger-subtle';
+            $healthBar    = 'bg-danger';
+            $healthAlert  = 'CRITICAL: Server disk usage is above 85% (' . $diskUsedPct . '%). Please clean orphaned files, empty the Recycle Bin, or expand VPS storage immediately.';
+        } elseif ($diskUsedPct >= 70.0) {
+            $healthStatus = 'warning';
+            $healthLabel  = 'Warning — Monitor Space';
+            $healthBadge  = 'bg-warning-subtle text-warning-emphasis border-warning-subtle';
+            $healthBar    = 'bg-warning';
+            $healthAlert  = 'Notice: Server disk usage is at ' . $diskUsedPct . '%. Monitor remaining space and periodically clean Recycle Bin / orphaned files.';
+        } else {
+            $healthStatus = 'healthy';
+            $healthLabel  = 'Healthy';
+            $healthBadge  = 'bg-success-subtle text-success border-success-subtle';
+            $healthBar    = 'bg-success';
+            $healthAlert  = '';
+        }
+
+        // Smart Upload Capacity Estimator (reserves 1 GB OS safety buffer)
+        $safetyBuffer = 1073741824.0; // 1 GB
+        $usableFree   = max(0.0, $diskFree - $safetyBuffer);
+        $maxProjMb    = max(10, (int)self::getSetting('max_project_zip_mb', '100'));
+
+        $capacity = [
+            'safety_buffer_bytes' => $safetyBuffer,
+            'usable_free_bytes'   => $usableFree,
+            'project_zip_mb'      => $maxProjMb,
+            'est_projects'        => (int)floor($usableFree / ($maxProjMb * 1048576)),
+            'est_materials_10mb'  => (int)floor($usableFree / (10 * 1048576)),
+            'est_docs_2mb'        => (int)floor($usableFree / (2 * 1048576)),
+        ];
+
+        $result = [
+            'disk_total'            => $diskTotal,
+            'disk_used'             => $diskUsed,
+            'disk_free'             => $diskFree,
+            'disk_used_pct'         => $diskUsedPct,
+            'disk_free_pct'         => $diskFreePct,
+            'web_total_bytes'       => $webTotalBytes,
+            'web_total_files'       => $webTotalFiles,
+            'web_core_bytes'        => $webCoreBytes,
+            'web_git_bytes'         => $webGitBytes,
+            'web_uploads_bytes'     => $webUploadsBytes,
+            'db_bytes'              => $dbBytes,
+            'db_version'            => $dbStats['db_version'],
+            'db_tables'             => $dbStats['top_tables'],
+            'portal_combined_bytes' => $portalCombinedBytes,
+            'os_other_bytes'        => $osOtherBytes,
+            'pct_uploads'           => $pctUploads,
+            'pct_web_core'          => $pctWebCore,
+            'pct_db'                => $pctDb,
+            'pct_os_other'          => $pctOsOther,
+            'health_status'         => $healthStatus,
+            'health_label'          => $healthLabel,
+            'health_badge'          => $healthBadge,
+            'health_bar'            => $healthBar,
+            'health_alert'          => $healthAlert,
+            'uploads'               => $uploads,
+            'capacity'              => $capacity,
+            'trash_bytes'           => (int)($uploads['folders']['_trash']['bytes'] ?? 0),
+            'trash_files'           => (int)($uploads['folders']['_trash']['files'] ?? 0),
+            'largest_files'         => $includeDeepDetails ? self::getLargestPortalFiles(10) : [],
+        ];
+
+        return $result;
     }
 
     /**

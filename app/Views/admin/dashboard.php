@@ -115,6 +115,13 @@ require_once __DIR__ . '/../layouts/navbar.php';
         </div>
       </div>
 
+      <!-- Live VPS & Website Storage Overview -->
+      <?php
+        $showMasterLinks = (Auth::role() === 'master');
+        $showFolderBars  = true;
+        require __DIR__ . '/../layouts/storage_monitor_card.php';
+      ?>
+
       <!-- Schedule & Sessions (Morning 09-12 vs Afternoon 13-16) -->
       <div class="row g-4 mb-4">
         <div class="col-lg-8">

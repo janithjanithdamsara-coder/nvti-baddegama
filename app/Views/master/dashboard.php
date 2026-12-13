@@ -75,9 +75,11 @@ $isMaint = ($settings['maintenance_mode'] ?? '0') === '1';
         </div>
         <div class="col-6 col-md-4 col-xl-2">
           <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
-            <div class="text-muted small fw-semibold mb-1">Storage Used</div>
-            <div class="h3 fw-bold text-dark mb-0"><?= e(MasterManager::formatBytes($storage['total_bytes'])) ?></div>
-            <small class="text-muted"><?= number_format($storage['total_files']) ?> stored files</small>
+            <div class="text-muted small fw-semibold mb-1">VPS Free Space</div>
+            <div class="h3 fw-bold <?= $storageSummary['health_status'] === 'critical' ? 'text-danger' : ($storageSummary['health_status'] === 'warning' ? 'text-warning' : 'text-success') ?> mb-0">
+              <?= e(MasterManager::formatBytes($storageSummary['disk_free'])) ?>
+            </div>
+            <small class="text-muted">Web: <?= e(MasterManager::formatBytes($storageSummary['portal_combined_bytes'])) ?></small>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
@@ -102,6 +104,13 @@ $isMaint = ($settings['maintenance_mode'] ?? '0') === '1';
           </div>
         </div>
       </div>
+
+      <!-- Live VPS & Website Storage Monitor -->
+      <?php
+        $showMasterLinks = true;
+        $showFolderBars = true;
+        require __DIR__ . '/../layouts/storage_monitor_card.php';
+      ?>
 
       <div class="row g-4 mb-4">
         <!-- Quick Feature Switches -->

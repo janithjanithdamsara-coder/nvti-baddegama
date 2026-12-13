@@ -47,7 +47,8 @@ class MasterController {
             'failed_24h'  => (int)$db->query("SELECT COUNT(*) FROM login_logs WHERE status = 'failed' AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)")->fetchColumn(),
         ];
 
-        $storage = MasterManager::getStorageBreakdown();
+        $storageSummary = MasterManager::getServerStorageSummary(false);
+        $storage = $storageSummary['uploads'];
 
         $recentLogs = $db->query("
             SELECT al.*, u.name AS user_name, u.role AS user_role, u.email AS user_email
@@ -459,22 +460,22 @@ class MasterController {
      * Storage Inspector, PHP Health & Backup Center
      */
     public function storage(): void {
-        $storage = MasterManager::getStorageBreakdown();
+        $storageSummary = MasterManager::getServerStorageSummary(true);
+        $storage = $storageSummary['uploads'];
         $orphans = MasterManager::findOrphanedFiles();
-
-        $diskFree = @disk_free_space(BASE_PATH);
-        $diskTotal = @disk_total_space(BASE_PATH);
 
         $serverHealth = [
             'php_version'         => PHP_VERSION,
             'os_family'           => PHP_OS_FAMILY,
+            'db_version'          => $storageSummary['db_version'] ?? 'N/A',
+            'db_size'             => MasterManager::formatBytes($storageSummary['db_bytes'] ?? 0),
             'upload_max_filesize' => ini_get('upload_max_filesize') ?: 'unknown',
             'post_max_size'       => ini_get('post_max_size') ?: 'unknown',
             'memory_limit'        => ini_get('memory_limit') ?: 'unknown',
             'max_execution_time'  => ini_get('max_execution_time') ?: 'unknown',
             'zip_extension'       => class_exists('ZipArchive'),
-            'disk_free'           => $diskFree !== false ? MasterManager::formatBytes($diskFree) : 'N/A',
-            'disk_total'          => $diskTotal !== false ? MasterManager::formatBytes($diskTotal) : 'N/A',
+            'disk_free'           => $storageSummary['disk_total'] > 0 ? MasterManager::formatBytes($storageSummary['disk_free']) : 'N/A',
+            'disk_total'          => $storageSummary['disk_total'] > 0 ? MasterManager::formatBytes($storageSummary['disk_total']) : 'N/A',
         ];
 
         // Tail error log if configured & readable

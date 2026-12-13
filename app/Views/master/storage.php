@@ -39,6 +39,13 @@ foreach ($orphans as $o) {
         </div>
       </div>
 
+      <!-- Full VPS Disk, Website Footprint & Capacity Gauge -->
+      <?php
+        $showMasterLinks = true;
+        $showFolderBars = false;
+        require __DIR__ . '/../layouts/storage_monitor_card.php';
+      ?>
+
       <div class="row g-4 mb-4">
         <!-- Storage Breakdown -->
         <div class="col-12 col-lg-7">
@@ -79,6 +86,8 @@ foreach ($orphans as $o) {
               <table class="table table-sm mb-0 small">
                 <tbody>
                   <tr><th class="text-muted">PHP Version</th><td class="text-end font-monospace fw-bold"><?= e($serverHealth['php_version']) ?> (<?= e($serverHealth['os_family']) ?>)</td></tr>
+                  <tr><th class="text-muted">Database Engine</th><td class="text-end font-monospace fw-bold"><?= e($serverHealth['db_version']) ?></td></tr>
+                  <tr><th class="text-muted">Database Size</th><td class="text-end font-monospace fw-bold text-primary"><?= e($serverHealth['db_size']) ?></td></tr>
                   <tr><th class="text-muted">upload_max_filesize</th><td class="text-end font-monospace fw-bold"><?= e($serverHealth['upload_max_filesize']) ?></td></tr>
                   <tr><th class="text-muted">post_max_size</th><td class="text-end font-monospace fw-bold"><?= e($serverHealth['post_max_size']) ?></td></tr>
                   <tr><th class="text-muted">memory_limit</th><td class="text-end font-monospace fw-bold"><?= e($serverHealth['memory_limit']) ?></td></tr>
@@ -92,12 +101,89 @@ foreach ($orphans as $o) {
         </div>
       </div>
 
+      <!-- Deep Analytics: Top 10 Largest Files & MySQL Table Sizes -->
+      <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-7">
+          <div class="card border-0 shadow-sm rounded-4 bg-white h-100 overflow-hidden">
+            <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+              <h6 class="fw-bold text-dark mb-0"><i class="bi bi-file-earmark-bar-graph-fill text-danger me-2"></i>Top 10 Largest Files on Portal</h6>
+              <small class="text-muted">Uploads &amp; Website Media</small>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                  <tr>
+                    <th class="ps-4">Category</th>
+                    <th>Filename</th>
+                    <th class="text-end">Size</th>
+                    <th class="text-end pe-4">Modified</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (empty($storageSummary['largest_files'])): ?>
+                    <tr><td colspan="4" class="text-center py-4 text-muted">No files detected.</td></tr>
+                  <?php else: ?>
+                    <?php foreach ($storageSummary['largest_files'] as $lf): ?>
+                      <tr>
+                        <td class="ps-4"><span class="badge bg-light text-dark border"><?= e($lf['category']) ?></span></td>
+                        <td class="font-monospace text-truncate" style="max-width: 240px;" title="<?= e($lf['name']) ?>"><?= e($lf['name']) ?></td>
+                        <td class="text-end font-monospace fw-bold text-dark"><?= e(MasterManager::formatBytes($lf['size'])) ?></td>
+                        <td class="text-end pe-4 text-muted"><?= !empty($lf['modified']) ? date('Y-m-d', (int)$lf['modified']) : '-' ?></td>
+                      </tr>
+                    <?php endforeach; ?>
+                  <?php endif; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+          <div class="card border-0 shadow-sm rounded-4 bg-white h-100 overflow-hidden">
+            <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+              <h6 class="fw-bold text-dark mb-0"><i class="bi bi-database-fill text-primary me-2"></i>MySQL Database Tables</h6>
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace">
+                <?= e(MasterManager::formatBytes($storageSummary['db_bytes'] ?? 0)) ?>
+              </span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                  <tr>
+                    <th class="ps-4">Table</th>
+                    <th class="text-end">Rows</th>
+                    <th class="text-end pe-4">Size</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (empty($storageSummary['db_tables'])): ?>
+                    <tr><td colspan="3" class="text-center py-4 text-muted">No table metrics available.</td></tr>
+                  <?php else: ?>
+                    <?php foreach ($storageSummary['db_tables'] as $tb): ?>
+                      <tr>
+                        <td class="ps-4 font-monospace fw-semibold text-dark"><?= e($tb['name']) ?></td>
+                        <td class="text-end text-muted"><?= number_format((int)$tb['rows']) ?></td>
+                        <td class="text-end pe-4 font-monospace fw-bold"><?= e(MasterManager::formatBytes($tb['bytes'])) ?></td>
+                      </tr>
+                    <?php endforeach; ?>
+                  <?php endif; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Orphaned Files Scanner -->
       <div class="card border-0 shadow-sm rounded-4 bg-white mb-4 overflow-hidden">
         <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
           <div>
-            <h6 class="fw-bold text-dark mb-0"><i class="bi bi-broom text-warning me-2"></i>Orphaned Files Scanner</h6>
-            <small class="text-muted">Files physically present in storage folders without any matching database record.</small>
+            <h6 class="fw-bold text-dark mb-0"><i class="bi bi-broom text-warning me-2"></i>Orphaned Files &amp; Reclaimable Space</h6>
+            <small class="text-muted">
+              Files present in upload folders without a DB record &bull;
+              Recycle Bin currently holds <strong><?= e(MasterManager::formatBytes($storageSummary['trash_bytes'] ?? 0)) ?></strong> (<?= (int)($storageSummary['trash_files'] ?? 0) ?> files)
+              <a href="index.php?page=master_recycle_bin" class="ms-1 text-decoration-none fw-semibold">Open Recycle Bin</a>
+            </small>
           </div>
           <?php if (!empty($orphans)): ?>
             <form action="index.php?page=master_clean_orphans" method="POST" onsubmit="return confirm('Permanently delete <?= count($orphans) ?> orphaned file(s) (<?= e(MasterManager::formatBytes($orphanBytes)) ?>)?');">
