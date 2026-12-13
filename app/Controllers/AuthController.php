@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../Helpers/Auth.php';
+require_once __DIR__ . '/../Helpers/MasterManager.php';
 require_once __DIR__ . '/../Helpers/Csrf.php';
 require_once __DIR__ . '/../Helpers/Flash.php';
 require_once __DIR__ . '/../Helpers/Sanitizer.php';
@@ -61,6 +62,11 @@ class AuthController {
             if ($user['status'] === 'suspended') {
                 Auth::logLoginAttempt($loginInput, false);
                 Flash::error('Your account has been suspended. Please contact the NVTI administration.');
+                header('Location: index.php?page=login');
+                exit;
+            }
+            if (MasterManager::isEnabled('maintenance_mode', false) && $user['role'] !== 'master') {
+                Flash::warning(MasterManager::getSetting('maintenance_message', 'The portal is currently under scheduled maintenance. Only Master Controllers can sign in right now.'));
                 header('Location: index.php?page=login');
                 exit;
             }
@@ -145,6 +151,11 @@ class AuthController {
     public function showRegister(): void {
         if (Auth::check()) {
             $this->redirectByRole(Auth::role());
+        }
+        if (!MasterManager::isEnabled('allow_registration', true)) {
+            Flash::warning('Student self-registration is currently closed by the System Administrator. Please contact NVTI Baddegama administration.');
+            header('Location: index.php?page=login');
+            exit;
         }
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $db = Database::getConnection();
@@ -252,6 +263,11 @@ class AuthController {
 
     public function handleRegister(): void {
         Csrf::checkOrAbort();
+        if (!MasterManager::isEnabled('allow_registration', true)) {
+            Flash::warning('Student self-registration is currently closed.');
+            header('Location: index.php?page=login');
+            exit;
+        }
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
 
         $fullName       = trim($_POST['name'] ?? '');
@@ -629,6 +645,9 @@ class AuthController {
 
     private function redirectByRole(string $role): void {
         switch ($role) {
+            case 'master':
+                header('Location: index.php?page=master_dashboard');
+                break;
             case 'admin':
                 header('Location: index.php?page=admin_dashboard');
                 break;

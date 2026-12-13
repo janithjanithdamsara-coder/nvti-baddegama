@@ -33,7 +33,7 @@ CREATE TABLE `users` (
   `name` VARCHAR(150) NOT NULL,
   `email` VARCHAR(150) NOT NULL UNIQUE,
   `password` VARCHAR(255) NOT NULL,
-  `role` ENUM('admin', 'teacher', 'student') NOT NULL DEFAULT 'student',
+  `role` ENUM('master', 'admin', 'teacher', 'student') NOT NULL DEFAULT 'student',
   `admin_level` ENUM('main_admin', 'co_admin') NOT NULL DEFAULT 'co_admin',
   `status` ENUM('active', 'pending', 'suspended') NOT NULL DEFAULT 'active',
   `profile_image` VARCHAR(255) DEFAULT NULL,
@@ -477,4 +477,45 @@ CREATE TABLE IF NOT EXISTS `student_projects` (
   FOREIGN KEY (`batch_id`) REFERENCES `classes`(`id`) ON DELETE SET NULL,
   FOREIGN KEY (`track_id`) REFERENCES `project_tracks`(`id`) ON DELETE CASCADE,
   FOREIGN KEY (`reviewed_by`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- Master Control Center Tables (Settings, Permissions, Recycle Bin, Firewall)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `system_settings` (
+  `setting_key` VARCHAR(100) PRIMARY KEY,
+  `setting_value` TEXT DEFAULT NULL,
+  `updated_by` INT DEFAULT NULL,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `role_permissions` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT NOT NULL UNIQUE,
+  `permissions_json` TEXT NOT NULL,
+  `updated_by` INT DEFAULT NULL,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `system_recycle_bin` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `entity_type` VARCHAR(40) NOT NULL,
+  `entity_id` INT NOT NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `metadata_json` LONGTEXT NOT NULL,
+  `file_backup_path` VARCHAR(255) DEFAULT NULL,
+  `original_file_path` VARCHAR(255) DEFAULT NULL,
+  `deleted_by` INT DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_recycle_type` (`entity_type`),
+  INDEX `idx_recycle_date` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `blocked_ips` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `ip_address` VARCHAR(64) NOT NULL UNIQUE,
+  `reason` VARCHAR(255) DEFAULT NULL,
+  `blocked_by` INT DEFAULT NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

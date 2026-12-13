@@ -142,6 +142,11 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
     echo "[OK] Verified `student_projects` table.\n";
 
+    // 6. Ensure Master Control Center schema & default master account
+    require_once __DIR__ . '/../app/Helpers/MasterManager.php';
+    MasterManager::ensureSchema();
+    echo "[OK] Verified Master Control Center schema (users.role='master', system_settings, role_permissions, system_recycle_bin, blocked_ips).\n";
+
     echo "[COMPLETED] Database is 100% synchronized and healthy!\n";
 } catch (Exception $e) {
     echo "[ERROR] Migration failed: " . $e->getMessage() . "\n";

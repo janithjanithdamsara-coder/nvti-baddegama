@@ -13,11 +13,66 @@ class Auth {
         }
 
         // Validate permitted roles strictly
-        if (!in_array($_SESSION['user_role'], ['admin', 'teacher', 'student'], true)) {
+        if (!in_array($_SESSION['user_role'], ['master', 'admin', 'teacher', 'student'], true)) {
             $_SESSION = [];
             return false;
         }
 
+        return true;
+    }
+
+    public static function isMaster(): bool {
+        return self::role() === 'master';
+    }
+
+    public static function isImpersonating(): bool {
+        return !empty($_SESSION['master_impersonator']) && is_array($_SESSION['master_impersonator']);
+    }
+
+    public static function getImpersonator(): ?array {
+        return self::isImpersonating() ? $_SESSION['master_impersonator'] : null;
+    }
+
+    public static function startImpersonation(array $targetUser): bool {
+        if (!self::isMaster() && !self::isImpersonating()) {
+            return false;
+        }
+        if (!self::isImpersonating()) {
+            $_SESSION['master_impersonator'] = [
+                'id'    => (int)$_SESSION['user_id'],
+                'name'  => $_SESSION['user_name'] ?? 'Master',
+                'email' => $_SESSION['user_email'] ?? '',
+                'role'  => 'master',
+                'image' => $_SESSION['user_image'] ?? null,
+            ];
+        }
+        $masterId = (int)$_SESSION['master_impersonator']['id'];
+        session_regenerate_id(true);
+        $_SESSION['user_id']    = (int)$targetUser['id'];
+        $_SESSION['user_name']  = $targetUser['name'];
+        $_SESSION['user_email'] = $targetUser['email'];
+        $_SESSION['user_role']  = $targetUser['role'];
+        $_SESSION['user_image'] = $targetUser['profile_image'] ?? null;
+
+        self::logAudit($masterId, 'MASTER_IMPERSONATE_START', "Master entered view-as mode for user #{$targetUser['id']} ({$targetUser['email']}, role: {$targetUser['role']})");
+        return true;
+    }
+
+    public static function stopImpersonation(): bool {
+        if (!self::isImpersonating()) {
+            return false;
+        }
+        $orig = $_SESSION['master_impersonator'];
+        $targetEmail = $_SESSION['user_email'] ?? '';
+        unset($_SESSION['master_impersonator']);
+        session_regenerate_id(true);
+        $_SESSION['user_id']    = (int)$orig['id'];
+        $_SESSION['user_name']  = $orig['name'];
+        $_SESSION['user_email'] = $orig['email'];
+        $_SESSION['user_role']  = 'master';
+        $_SESSION['user_image'] = $orig['image'] ?? null;
+
+        self::logAudit((int)$orig['id'], 'MASTER_IMPERSONATE_STOP', "Master exited view-as mode from {$targetEmail}");
         return true;
     }
 
@@ -89,7 +144,14 @@ class Auth {
         $allowedRoles = is_array($roles) ? $roles : [$roles];
         $currentRole = self::role();
 
-        if (!in_array($currentRole, $allowedRoles, true)) {
+        // Master role has full oversight over admin and teacher portals (unless strictly student-only)
+        $masterAllowed = ($currentRole === 'master') && (
+            in_array('master', $allowedRoles, true) ||
+            in_array('admin', $allowedRoles, true) ||
+            in_array('teacher', $allowedRoles, true)
+        );
+
+        if (!in_array($currentRole, $allowedRoles, true) && !$masterAllowed) {
             http_response_code(403);
             die("<!DOCTYPE html>
             <html lang='en'>

@@ -8,6 +8,7 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/Auth.php';
+require_once __DIR__ . '/MasterManager.php';
 
 class AdminAccess {
     private static bool $schemaEnsured = false;
@@ -82,13 +83,57 @@ class AdminAccess {
     }
 
     /**
-     * Check whether the logged-in (or given) user is a Main Admin
+     * Check whether the logged-in (or given) user is a Main Admin (or Master)
      */
     public static function isMainAdmin(?int $userId = null): bool {
-        if ($userId === null && Auth::role() !== 'admin') {
-            return false;
+        if ($userId === null) {
+            if (Auth::role() === 'master') {
+                return true;
+            }
+            if (Auth::role() !== 'admin') {
+                return false;
+            }
         }
         return self::getAdminLevel($userId) === 'main_admin';
+    }
+
+    /**
+     * Check a granular permission defined in Master Control Center
+     */
+    public static function hasPermission(string $permKey, ?int $userId = null): bool {
+        return MasterManager::hasPermission($permKey, $userId);
+    }
+
+    /**
+     * Abort with 403 if current user lacks a specific Master-controlled permission
+     */
+    public static function requirePermission(string $permKey, string $label = 'this module'): void {
+        Auth::requireLogin();
+        if (Auth::role() === 'master') {
+            return;
+        }
+        if (!MasterManager::hasPermission($permKey)) {
+            http_response_code(403);
+            die("<!DOCTYPE html>
+            <html lang='en'>
+            <head>
+                <meta charset='UTF-8'>
+                <title>403 Permission Restricted | NVTI Baddegama</title>
+                <link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css' rel='stylesheet'>
+                <link href='https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css' rel='stylesheet'>
+            </head>
+            <body class='bg-light d-flex align-items-center justify-content-center' style='min-height:100vh;font-family:sans-serif;'>
+                <div class='card border-0 shadow-sm rounded-4 p-5 text-center' style='max-width:460px;'>
+                    <div class='rounded-circle bg-danger-subtle text-danger mx-auto mb-3 d-flex align-items-center justify-content-center' style='width:64px;height:64px;'>
+                        <i class='bi bi-shield-lock-fill fs-2'></i>
+                    </div>
+                    <h4 class='fw-bold text-dark mb-2'>Access Disabled by Master</h4>
+                    <p class='text-muted small mb-4'>Access to <strong>" . htmlspecialchars($label) . "</strong> has been restricted for your account in the Master Control Center.</p>
+                    <a href='index.php?page=dashboard' class='btn btn-danger rounded-pill px-4 fw-semibold' style='background:#7A1418;border-color:#7A1418;'>Back to Dashboard</a>
+                </div>
+            </body>
+            </html>");
+        }
     }
 
     /**
@@ -135,6 +180,11 @@ class AdminAccess {
         $uid = (int)(Auth::id() ?? 0);
         if ($uid <= 0) {
             return false;
+        }
+
+        // Master & admins with explicit override permission can delete any item
+        if (Auth::role() === 'master' || MasterManager::hasPermission('delete_any_content', $uid)) {
+            return true;
         }
 
         if ($createdBy !== null && $createdBy > 0) {

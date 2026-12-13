@@ -11,6 +11,7 @@ $isPublicPage = in_array($currentPage, ['home', 'login', 'register', 'activate',
 
 $role = Auth::role();
 $roleBadgeText = match ($role) {
+    'master'  => 'Master Controller',
     'admin'   => 'Administrator',
     'teacher' => 'Lecturer Portal',
     'student' => 'Student Portal',
@@ -18,7 +19,13 @@ $roleBadgeText = match ($role) {
 };
 
 $pageDisplayName = match ($currentPage) {
-    'dashboard', 'student_dashboard', 'teacher_dashboard', 'admin_dashboard' => 'Dashboard',
+    'dashboard', 'master_dashboard', 'student_dashboard', 'teacher_dashboard', 'admin_dashboard' => 'Dashboard',
+    'master_users' => 'Master User Control',
+    'master_permissions' => 'Permission Matrix',
+    'master_settings' => 'System Settings & Switches',
+    'master_storage' => 'Storage & Backups',
+    'master_recycle_bin' => 'Recycle Bin',
+    'master_security' => 'Security & IP Firewall',
     'student_batch_attendance' => 'Batch Attendance',
     'student_materials', 'teacher_materials', 'admin_materials' => 'Learning Materials',
     'student_curriculum', 'student_syllabus' => 'Course Curriculum & Syllabus',
@@ -126,6 +133,17 @@ $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? 
 
     <!-- Right Section: Public Site Link & User Profile Dropdown (Right-Aligned via ms-auto) -->
     <div class="d-flex align-items-center gap-2 gap-md-3 ms-auto">
+      <?php if (Auth::isImpersonating()): ?>
+        <form action="index.php?page=master_stop_impersonate" method="POST" class="m-0 d-inline">
+          <?= Csrf::field() ?>
+          <button type="submit" class="btn btn-sm btn-warning rounded-pill px-3 py-1 fw-bold text-dark d-inline-flex align-items-center gap-1 shadow-xs" title="Exit Impersonation and Return to Master Control">
+            <i class="bi bi-arrow-return-left"></i>
+            <span class="d-none d-md-inline">Exit View-As (Master)</span>
+            <span class="d-md-none">Master</span>
+          </button>
+        </form>
+      <?php endif; ?>
+
       <!-- Public Site Link Button -->
       <a href="index.php?page=home" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 px-md-3 py-1 d-inline-flex align-items-center gap-1.5 fw-medium text-decoration-none" title="Visit Public Website">
         <i data-lucide="external-link" style="width: 14px; height: 14px;"></i>
@@ -188,4 +206,19 @@ $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? 
       </div>
     </div>
   </header>
+
+  <?php
+    if (class_exists('MasterManager')) {
+      $showBanner = MasterManager::isEnabled('global_banner_enabled', false);
+      $bannerText = trim(MasterManager::getSetting('global_banner_text', ''));
+      $bannerType = MasterManager::getSetting('global_banner_type', 'info');
+      if ($showBanner && $bannerText !== ''):
+  ?>
+    <div class="alert alert-<?= e($bannerType) ?> rounded-0 border-0 border-bottom mb-0 py-2 px-3 text-center small fw-semibold" style="margin-top: 56px;">
+      <i class="bi bi-megaphone-fill me-1"></i> <?= e($bannerText) ?>
+    </div>
+  <?php
+      endif;
+    }
+  ?>
 <?php endif; ?>

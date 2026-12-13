@@ -656,6 +656,7 @@ class TeacherController {
      */
     public function attendance(): void {
         AdminAccess::requireMainAdmin(true);
+        AdminAccess::requirePermission('manage_attendance', 'Attendance & Class Monitors');
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $teacherId = Auth::id();
 
@@ -712,6 +713,7 @@ class TeacherController {
         }
 
         Csrf::validate();
+        AdminAccess::requirePermission('manage_attendance', 'Attendance & Class Monitors');
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $teacherId = Auth::id();
         $classId = (int)($_POST['class_id'] ?? 0);
@@ -766,6 +768,7 @@ class TeacherController {
         }
 
         Csrf::validate();
+        AdminAccess::requirePermission('unlock_attendance', 'Unlock Finalized Attendance');
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $teacherId = Auth::id();
         $classId = (int)($_POST['class_id'] ?? 0);
@@ -795,6 +798,7 @@ class TeacherController {
         }
 
         Csrf::validate();
+        AdminAccess::requirePermission('manage_attendance', 'Attendance & Class Monitors');
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $userId = Auth::id();
         $classId = (int)($_POST['class_id'] ?? 0);
@@ -828,6 +832,7 @@ class TeacherController {
         }
 
         Csrf::validate();
+        AdminAccess::requirePermission('manage_attendance', 'Attendance & Class Monitors');
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $userId = Auth::id();
         $classId = (int)($_POST['class_id'] ?? 0);
@@ -857,6 +862,7 @@ class TeacherController {
         }
 
         Csrf::validate();
+        AdminAccess::requirePermission('manage_attendance', 'Attendance & Class Monitors');
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $teacherId = Auth::id();
         $classId = (int)($_POST['class_id'] ?? 0);
@@ -890,6 +896,7 @@ class TeacherController {
         }
 
         Csrf::validate();
+        AdminAccess::requirePermission('manage_attendance', 'Attendance & Class Monitors');
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $teacherId = Auth::id();
         $classId = (int)($_POST['class_id'] ?? 0);
@@ -1120,6 +1127,7 @@ class TeacherController {
      * Lecturer / Sir: Final Projects Tracker
      */
     public function projects(): void {
+        AdminAccess::requirePermission('manage_projects', 'Final Projects Tracker');
         require_once __DIR__ . '/../Helpers/ProjectManager.php';
         $viewData = ProjectManager::prepareTrackerViewData($_GET, 'active');
         extract($viewData);

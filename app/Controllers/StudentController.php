@@ -724,6 +724,12 @@ class StudentController {
      * Batch Attendance (Class Monitor Access)
      */
     public function batchAttendance(): void {
+        require_once __DIR__ . '/../Helpers/MasterManager.php';
+        if (!MasterManager::isEnabled('allow_monitor_attendance', true)) {
+            Flash::warning("Class Monitor attendance marking is currently paused by the System Master Controller.");
+            header("Location: index.php?page=student_dashboard");
+            exit;
+        }
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $db = Database::getConnection();
         $studentId = Auth::id();
@@ -783,6 +789,12 @@ class StudentController {
         }
 
         Csrf::validate();
+        require_once __DIR__ . '/../Helpers/MasterManager.php';
+        if (!MasterManager::isEnabled('allow_monitor_attendance', true)) {
+            Flash::warning("Class Monitor attendance marking is currently paused by the System Master Controller.");
+            header("Location: index.php?page=student_dashboard");
+            exit;
+        }
         require_once __DIR__ . '/../Helpers/AttendanceManager.php';
         $db = Database::getConnection();
 
@@ -877,6 +889,12 @@ class StudentController {
         }
 
         Csrf::validate();
+        require_once __DIR__ . '/../Helpers/MasterManager.php';
+        if (!MasterManager::isEnabled('allow_student_docs', true)) {
+            Flash::warning("Student document uploads are currently locked by the System Master Controller.");
+            header("Location: index.php?page=student_documents");
+            exit;
+        }
         require_once __DIR__ . '/../Helpers/DocumentManager.php';
 
         $studentId = Auth::id();
@@ -938,6 +956,12 @@ class StudentController {
         }
 
         Csrf::checkOrAbort();
+        require_once __DIR__ . '/../Helpers/MasterManager.php';
+        if (!MasterManager::isEnabled('allow_project_edits', true)) {
+            Flash::warning("Final Project uploads & edits are currently locked by the System Master Controller.");
+            header("Location: index.php?page=student_projects");
+            exit;
+        }
         require_once __DIR__ . '/../Helpers/ProjectManager.php';
 
         // Detect PHP post_max_size overflow when $_POST & $_FILES arrive empty

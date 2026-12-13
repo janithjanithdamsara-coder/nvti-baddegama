@@ -8,6 +8,7 @@ $currentRoute = $_GET['page'] ?? 'dashboard';
 $role = Auth::role();
 
 $roleBadgeText = match ($role) {
+    'master'  => 'Master Controller',
     'admin'   => 'Administrator',
     'teacher' => 'Lecturer Portal',
     'student' => 'Student Portal',
@@ -45,8 +46,58 @@ $roleBadgeText = match ($role) {
 
   <!-- Navigation Menu Container (Natural & Balanced Vertical Flow) -->
   <div class="sidebar-nav-container">
+    <!-- ================= MASTER CONTROL NAVIGATION ================= -->
+    <?php if ($role === 'master'): ?>
+      <div class="sidebar-heading">Master Control Center</div>
+      <a href="index.php?page=master_dashboard" class="sidebar-link <?= in_array($currentRoute, ['master_dashboard', 'dashboard']) ? 'active' : '' ?>" title="Master Dashboard">
+        <i data-lucide="crown" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Master Dashboard</span>
+      </a>
+      <a href="index.php?page=master_users" class="sidebar-link <?= $currentRoute === 'master_users' ? 'active' : '' ?>" title="All Users &amp; Impersonate">
+        <i data-lucide="users" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Users &amp; Impersonate</span>
+      </a>
+      <a href="index.php?page=master_permissions" class="sidebar-link <?= $currentRoute === 'master_permissions' ? 'active' : '' ?>" title="Permission Matrix">
+        <i data-lucide="sliders" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Permission Matrix</span>
+      </a>
+      <a href="index.php?page=master_settings" class="sidebar-link <?= $currentRoute === 'master_settings' ? 'active' : '' ?>" title="Global Settings &amp; Switches">
+        <i data-lucide="settings" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Settings &amp; Switches</span>
+      </a>
+      <a href="index.php?page=master_storage" class="sidebar-link <?= $currentRoute === 'master_storage' ? 'active' : '' ?>" title="Storage &amp; Backups">
+        <i data-lucide="hard-drive" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Storage &amp; Backups</span>
+      </a>
+      <a href="index.php?page=master_recycle_bin" class="sidebar-link <?= $currentRoute === 'master_recycle_bin' ? 'active' : '' ?>" title="Recycle Bin">
+        <i data-lucide="trash-2" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Recycle Bin</span>
+      </a>
+      <a href="index.php?page=master_security" class="sidebar-link <?= $currentRoute === 'master_security' ? 'active' : '' ?>" title="Security &amp; IP Firewall">
+        <i data-lucide="shield-alert" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Security &amp; Firewall</span>
+      </a>
+
+      <div class="sidebar-heading mt-2">Quick Portal Oversight</div>
+      <a href="index.php?page=admin_dashboard" class="sidebar-link <?= $currentRoute === 'admin_dashboard' ? 'active' : '' ?>" title="Admin Portal">
+        <i data-lucide="layout-dashboard" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Admin Dashboard</span>
+      </a>
+      <a href="index.php?page=teacher_attendance" class="sidebar-link <?= $currentRoute === 'teacher_attendance' ? 'active' : '' ?>" title="Attendance &amp; Monitors">
+        <i data-lucide="calendar-check-2" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Attendance &amp; Monitors</span>
+      </a>
+      <a href="index.php?page=admin_materials" class="sidebar-link <?= $currentRoute === 'admin_materials' ? 'active' : '' ?>" title="Study Materials">
+        <i data-lucide="folder" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Study Materials</span>
+      </a>
+      <a href="index.php?page=admin_projects" class="sidebar-link <?= $currentRoute === 'admin_projects' ? 'active' : '' ?>" title="Final Projects Tracker">
+        <i data-lucide="layers" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Final Projects Tracker</span>
+      </a>
+
     <!-- ================= ADMIN NAVIGATION ================= -->
-    <?php if ($role === 'admin'): ?>
+    <?php elseif ($role === 'admin'): ?>
       <a href="index.php?page=admin_dashboard" class="sidebar-link <?= in_array($currentRoute, ['admin_dashboard', 'dashboard']) ? 'active' : '' ?>" title="Admin Dashboard">
         <i data-lucide="layout-dashboard" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Admin Dashboard</span>
@@ -232,7 +283,9 @@ $roleBadgeText = match ($role) {
           <?= e(Auth::name()) ?>
         </div>
         <small class="text-muted d-block text-truncate font-monospace" style="font-size: 0.68rem;">
-          <?php if ($role === 'admin'): ?>
+          <?php if ($role === 'master'): ?>
+            <span class="fw-bold text-warning-emphasis">Master Controller</span> &bull;
+          <?php elseif ($role === 'admin'): ?>
             <span class="fw-bold <?= AdminAccess::isMainAdmin() ? 'text-danger' : 'text-primary' ?>"><?= AdminAccess::isMainAdmin() ? 'Main Admin' : 'Co-Admin' ?></span> &bull;
           <?php endif; ?>
           <?= e(Auth::user()['email']) ?>

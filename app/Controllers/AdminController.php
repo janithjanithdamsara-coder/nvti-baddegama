@@ -61,6 +61,7 @@ class AdminController {
     }
 
     public function students(): void {
+        AdminAccess::requirePermission('manage_students', 'Student Management');
         $db = Database::getConnection();
         $search = trim($_GET['search'] ?? '');
         $batchStatus = trim($_GET['batch_status'] ?? 'active'); // 'active', 'pending', or 'archived'
@@ -456,16 +457,34 @@ class AdminController {
     }
 
     public function deleteStudent(): void {
+        AdminAccess::requirePermission('delete_students', 'Delete Student Accounts');
         Csrf::checkOrAbort();
         $id = (int)($_POST['student_id'] ?? 0);
 
         if ($id > 0) {
             $db = Database::getConnection();
-            $stmt = $db->prepare("DELETE FROM users WHERE id = ? AND role = 'student'");
-            $stmt->execute([$id]);
+            $uStmt = $db->prepare("SELECT * FROM users WHERE id = ? AND role = 'student' LIMIT 1");
+            $uStmt->execute([$id]);
+            $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
 
-            Auth::logAudit(Auth::id(), 'DELETE_STUDENT', "Deleted student account ID $id");
-            Flash::success("Student account removed.");
+            if ($uRow) {
+                $pStmt = $db->prepare("SELECT * FROM student_profiles WHERE user_id = ? LIMIT 1");
+                $pStmt->execute([$id]);
+                $pRow = $pStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+                MasterManager::archiveToRecycleBin(
+                    'student',
+                    $id,
+                    (string)$uRow['name'],
+                    ['user' => $uRow, 'profile' => $pRow]
+                );
+
+                $stmt = $db->prepare("DELETE FROM users WHERE id = ? AND role = 'student'");
+                $stmt->execute([$id]);
+
+                Auth::logAudit(Auth::id(), 'DELETE_STUDENT', "Deleted student account ID $id ({$uRow['name']}) - archived to Recycle Bin");
+                Flash::success("Student account removed (archived to Master Recycle Bin).");
+            }
         }
         header('Location: index.php?page=admin_students');
         exit;
@@ -520,6 +539,7 @@ class AdminController {
     public function applications(): void {
         Auth::requireRole(['admin']);
         AdminAccess::requireMainAdmin();
+        AdminAccess::requirePermission('manage_applications', 'Candidate Online Applications');
         $db = Database::getConnection();
 
         $search       = trim($_GET['search'] ?? '');
@@ -935,6 +955,7 @@ class AdminController {
     }
 
     public function teachers(): void {
+        AdminAccess::requirePermission('manage_teachers', 'Teacher & Admin Accounts');
         $db = Database::getConnection();
         $teachers = $db->query("
             SELECT u.id, u.name, u.email, u.status, u.profile_image, tp.teacher_code, tp.phone, tp.qualification, tp.specialization, tp.preferred_slot
@@ -1443,6 +1464,7 @@ class AdminController {
     }
 
     public function materials(): void {
+        AdminAccess::requirePermission('manage_materials', 'Materials & Classroom Hub');
         $db = Database::getConnection();
         $subjectId = (int)($_GET['subject_id'] ?? 0);
         $tab = trim($_GET['tab'] ?? 'stream'); // 'stream', 'materials', 'assignments'
@@ -1936,7 +1958,7 @@ class AdminController {
         $classId = $this->resolveMaterialsClassId($db, isset($_POST['class_id']) ? (int)$_POST['class_id'] : null);
 
         if ($matId > 0) {
-            $stmt = $db->prepare("SELECT title, file_path, teacher_id, created_by FROM materials WHERE id = ?");
+            $stmt = $db->prepare("SELECT * FROM materials WHERE id = ?");
             $stmt->execute([$matId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -1948,12 +1970,25 @@ class AdminController {
                 $del = $db->prepare("DELETE FROM materials WHERE id = ?");
                 $del->execute([$matId]);
 
+                $srcFileForTrash = null;
                 if (!empty($row['file_path'])) {
-                    $this->safeUnlinkMaterialFile($db, $row['file_path']);
+                    $chk = $db->prepare("SELECT COUNT(*) FROM materials WHERE file_path = ?");
+                    $chk->execute([$row['file_path']]);
+                    if ((int)$chk->fetchColumn() === 0) {
+                        $srcFileForTrash = MATERIAL_UPLOAD_PATH . DIRECTORY_SEPARATOR . $row['file_path'];
+                    }
                 }
+                MasterManager::archiveToRecycleBin(
+                    'material',
+                    $matId,
+                    (string)$row['title'],
+                    $row,
+                    $srcFileForTrash,
+                    $row['file_path'] ?? null
+                );
 
                 Auth::logAudit(Auth::id(), 'DELETE_MATERIAL', "Deleted material ID $matId ({$row['title']})");
-                Flash::success("Study material has been deleted from classroom stream.");
+                Flash::success("Study material has been moved to Master Recycle Bin.");
             }
         }
 
@@ -2318,7 +2353,7 @@ class AdminController {
         $filterParam = trim($_POST['filter_class'] ?? (string)$classId);
 
         if ($asgId > 0) {
-            $fStmt = $db->prepare("SELECT title, reference_file, teacher_id, created_by FROM assignments WHERE id = ?");
+            $fStmt = $db->prepare("SELECT * FROM assignments WHERE id = ?");
             $fStmt->execute([$asgId]);
             $row = $fStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -2327,6 +2362,7 @@ class AdminController {
             } elseif (!AdminAccess::canDelete(isset($row['created_by']) ? (int)$row['created_by'] : null, (int)($row['teacher_id'] ?? 0))) {
                 Flash::error("Access denied: Only the administrator/lecturer who created '{$row['title']}' can delete it.");
             } else {
+                MasterManager::archiveToRecycleBin('assignment', $asgId, (string)$row['title'], $row);
                 $del = $db->prepare("DELETE FROM assignments WHERE id = ?");
                 $del->execute([$asgId]);
 
@@ -2335,7 +2371,7 @@ class AdminController {
                 }
 
                 Auth::logAudit(Auth::id(), 'DELETE_ASSIGNMENT', "Deleted assignment ID $asgId ({$row['title']})");
-                Flash::success("Assignment has been deleted.");
+                Flash::success("Assignment has been deleted (archived to Master Recycle Bin).");
             }
         }
 
@@ -2661,6 +2697,7 @@ class AdminController {
     }
 
     public function logs(): void {
+        AdminAccess::requirePermission('view_logs', 'Security & Audit Logs');
         $db = Database::getConnection();
 
         $adminFilter = (int)($_GET['admin_id'] ?? 0);
@@ -2824,6 +2861,7 @@ class AdminController {
      */
     public function papers(): void {
         Auth::requireRole(['admin']);
+        AdminAccess::requirePermission('manage_papers', 'Past & Model Papers Bank');
         $db = Database::getConnection();
 
         $semFilter  = (int)($_GET['semester'] ?? 0);
@@ -3084,7 +3122,7 @@ class AdminController {
         $db = Database::getConnection();
 
         $id = (int)($_POST['id'] ?? 0);
-        $stmt = $db->prepare("SELECT file_path, title, created_by FROM exam_papers WHERE id = ?");
+        $stmt = $db->prepare("SELECT * FROM exam_papers WHERE id = ?");
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -3095,17 +3133,13 @@ class AdminController {
                 header("Location: index.php?page=admin_papers" . ($sem > 0 ? "&semester=$sem" : ""));
                 exit;
             }
-            if (!empty($row['file_path'])) {
-                $fullPath = MATERIAL_UPLOAD_PATH . DIRECTORY_SEPARATOR . $row['file_path'];
-                if (file_exists($fullPath) && is_file($fullPath)) {
-                    @unlink($fullPath);
-                }
-            }
+            $srcPaper = !empty($row['file_path']) ? (MATERIAL_UPLOAD_PATH . DIRECTORY_SEPARATOR . $row['file_path']) : null;
+            MasterManager::archiveToRecycleBin('paper', $id, (string)$row['title'], $row, $srcPaper, $row['file_path'] ?? null);
             $del = $db->prepare("DELETE FROM exam_papers WHERE id = ?");
             $del->execute([$id]);
 
             Auth::logAudit(Auth::id(), 'DELETE_EXAM_PAPER', "Deleted paper ID $id (" . $row['title'] . ")");
-            Flash::success("Examination Paper deleted successfully.");
+            Flash::success("Examination Paper moved to Master Recycle Bin.");
         } else {
             Flash::error("Examination Paper not found.");
         }
@@ -3120,6 +3154,7 @@ class AdminController {
      * Show Brevo / SMTP Email Settings, Toggles, Selective Composer & History
      */
     public function showEmailSettings(): void {
+        AdminAccess::requirePermission('manage_email', 'Email & SMTP Settings');
         $db = Database::getConnection();
 
         $emailSettings = EmailSettings::getAll(true);
@@ -3415,6 +3450,7 @@ class AdminController {
      * Admin: Final Projects Tracker & Dynamic Track Manager
      */
     public function projects(): void {
+        AdminAccess::requirePermission('manage_projects', 'Final Projects Tracker');
         require_once __DIR__ . '/../Helpers/ProjectManager.php';
         $viewData = ProjectManager::prepareTrackerViewData($_GET, 'active');
         extract($viewData);

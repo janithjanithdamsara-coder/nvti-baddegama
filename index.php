@@ -8,6 +8,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/app/Helpers/Auth.php';
 require_once __DIR__ . '/app/Helpers/AdminAccess.php';
+require_once __DIR__ . '/app/Helpers/MasterManager.php';
 require_once __DIR__ . '/app/Helpers/Sanitizer.php';
 require_once __DIR__ . '/app/Helpers/Csrf.php';
 require_once __DIR__ . '/app/Helpers/Flash.php';
@@ -16,11 +17,52 @@ require_once __DIR__ . '/app/Helpers/Mailer.php';
 require_once __DIR__ . '/app/Helpers/PreviewToken.php';
 
 require_once __DIR__ . '/app/Controllers/AuthController.php';
+require_once __DIR__ . '/app/Controllers/MasterController.php';
 require_once __DIR__ . '/app/Controllers/AdminController.php';
 require_once __DIR__ . '/app/Controllers/TeacherController.php';
 require_once __DIR__ . '/app/Controllers/StudentController.php';
 
 $page = $_GET['page'] ?? 'home';
+
+// Master IP Firewall Check
+if (MasterManager::isIpBlocked() && !Auth::isMaster()) {
+    http_response_code(403);
+    die("<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>403 Access Blocked</title></head><body style='font-family:sans-serif;text-align:center;padding:60px;'><h2>Access Restricted</h2><p>Your IP address has been temporarily blocked by the System Master Firewall.</p></body></html>");
+}
+
+// Master Maintenance Mode Gate (Master accounts & impersonation sessions bypass cleanly)
+$maintBypassPages = ['login', 'login_process', 'logout', 'reset_session', 'master_stop_impersonate'];
+if (
+    MasterManager::isEnabled('maintenance_mode', false)
+    && !Auth::isMaster()
+    && !Auth::isImpersonating()
+    && !in_array($page, $maintBypassPages, true)
+) {
+    $maintMsg = htmlspecialchars(MasterManager::getSetting('maintenance_message', 'The portal is currently undergoing scheduled maintenance. Please check back shortly.'));
+    http_response_code(503);
+    die("<!DOCTYPE html>
+    <html lang='en'>
+    <head>
+        <meta charset='UTF-8'>
+        <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+        <title>Scheduled Maintenance | NVTI Baddegama</title>
+        <link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css' rel='stylesheet'>
+        <link href='https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css' rel='stylesheet'>
+    </head>
+    <body class='bg-light d-flex align-items-center justify-content-center' style='min-height:100vh;font-family:sans-serif;'>
+        <div class='card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center' style='max-width:520px;'>
+            <div class='rounded-circle bg-warning-subtle text-warning mx-auto mb-3 d-flex align-items-center justify-content-center' style='width:72px;height:72px;'>
+                <i class='bi bi-cone-striped fs-1'></i>
+            </div>
+            <h3 class='fw-bold text-dark mb-2'>Portal Under Scheduled Maintenance</h3>
+            <p class='text-muted mb-4'>{$maintMsg}</p>
+            <div class='d-flex justify-content-center gap-2'>
+                <a href='index.php?page=login' class='btn btn-outline-danger rounded-pill px-4 fw-semibold'>Master Controller Sign In</a>
+            </div>
+        </div>
+    </body>
+    </html>");
+}
 
 // If user requests dashboard, route according to authenticated role
 if ($page === 'dashboard') {
@@ -29,6 +71,9 @@ if ($page === 'dashboard') {
         exit;
     } else {
         switch (Auth::role()) {
+            case 'master':
+                $page = 'master_dashboard';
+                break;
             case 'admin':
                 $page = 'admin_dashboard';
                 break;
@@ -105,6 +150,74 @@ switch ($page) {
         } else {
             (new AuthController())->showChangePassword();
         }
+        break;
+
+    // ---------------- MASTER CONTROL ROUTES ----------------
+    case 'master_dashboard':
+        (new MasterController())->dashboard();
+        break;
+    case 'master_users':
+        (new MasterController())->users();
+        break;
+    case 'master_save_user':
+        (new MasterController())->saveUser();
+        break;
+    case 'master_toggle_user':
+        (new MasterController())->toggleUserStatus();
+        break;
+    case 'master_delete_user':
+        (new MasterController())->deleteUser();
+        break;
+    case 'master_impersonate':
+        (new MasterController())->impersonate();
+        break;
+    case 'master_stop_impersonate':
+        (new MasterController())->stopImpersonate();
+        break;
+    case 'master_permissions':
+        (new MasterController())->permissions();
+        break;
+    case 'master_save_permissions':
+        (new MasterController())->savePermissions();
+        break;
+    case 'master_settings':
+        (new MasterController())->settings();
+        break;
+    case 'master_save_settings':
+        (new MasterController())->saveSettings();
+        break;
+    case 'master_quick_toggle':
+        (new MasterController())->quickToggleSetting();
+        break;
+    case 'master_storage':
+        (new MasterController())->storage();
+        break;
+    case 'master_clean_orphans':
+        (new MasterController())->cleanOrphans();
+        break;
+    case 'master_backup_db':
+        (new MasterController())->backupDatabase();
+        break;
+    case 'master_backup_full':
+        (new MasterController())->backupFullZip();
+        break;
+    case 'master_recycle_bin':
+        (new MasterController())->recycleBin();
+        break;
+    case 'master_restore_trash':
+        (new MasterController())->restoreTrash();
+        break;
+    case 'master_purge_trash':
+        (new MasterController())->purgeTrash();
+        break;
+    case 'master_security':
+        (new MasterController())->security();
+        break;
+    case 'master_block_ip':
+        (new MasterController())->blockIp();
+        break;
+    case 'master_unblock_ip':
+        (new MasterController())->unblockIp();
         break;
 
     // ---------------- ADMIN ROUTES ----------------
