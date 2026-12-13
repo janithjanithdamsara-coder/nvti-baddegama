@@ -571,6 +571,7 @@ foreach ($cbtModulesDb as $row) {
 <!-- Bootstrap 5 JS Bundle -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- Custom App JS -->
-<script src="assets/js/app.js"></script>
+<script src="assets/js/app.js?v=<?= file_exists(__DIR__ . '/../../assets/js/app.js') ? filemtime(__DIR__ . '/../../assets/js/app.js') : time() ?>"></script>
+<?php require __DIR__ . '/layouts/seasonal_scripts.php'; ?>
 </body>
 </html>
