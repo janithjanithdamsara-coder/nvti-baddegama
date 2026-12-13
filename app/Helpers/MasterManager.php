@@ -212,13 +212,18 @@ class MasterManager {
                 $db->exec("ALTER TABLE `users` MODIFY COLUMN `role` ENUM('master','admin','teacher','student') NOT NULL DEFAULT 'student'");
             }
 
-            // 2. Ensure system_settings table
+            // 2. Ensure system_settings table & updated_by column (self-healing for legacy EmailSettings table)
             $db->exec("CREATE TABLE IF NOT EXISTS `system_settings` (
               `setting_key` VARCHAR(100) PRIMARY KEY,
               `setting_value` TEXT DEFAULT NULL,
               `updated_by` INT DEFAULT NULL,
               `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+
+            $updByCol = $db->query("SHOW COLUMNS FROM `system_settings` LIKE 'updated_by'")->fetch(PDO::FETCH_ASSOC);
+            if (!$updByCol) {
+                $db->exec("ALTER TABLE `system_settings` ADD COLUMN `updated_by` INT DEFAULT NULL AFTER `setting_value`");
+            }
 
             $defaults = self::getDefaultSettings();
             $insSetting = $db->prepare("INSERT IGNORE INTO `system_settings` (`setting_key`, `setting_value`) VALUES (?, ?)");
