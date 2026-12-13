@@ -537,36 +537,127 @@ foreach ($cbtModulesDb as $row) {
   </div>
 </section>
 
-<!-- 4. Fully Responsive Clean Footer -->
-<footer class="bg-white border-top py-4 mt-auto">
-  <div class="container">
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-center gap-3 text-muted small text-center text-lg-start">
-      <!-- Logos & Branding -->
-      <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start gap-2">
-        <div class="d-flex align-items-center gap-2">
-          <img src="assets/images/logo/vta_logo.png" alt="VTA Logo" style="height: 28px; width: auto; object-fit: contain;">
-          <span class="text-secondary opacity-50">|</span>
-          <img src="assets/images/logo/NVTI_logo.png" onerror="this.onerror=null; this.src='https://nvtibaddegama.site/images/logo/NVTI_logo.png';" alt="NVTI Logo" style="height: 24px; width: auto; object-fit: contain;">
+<!-- 4. Official NVTI Baddegama Deep Maroon Rich Footer -->
+<footer class="nvti-rich-footer mt-auto">
+  <div class="container py-5">
+    <div class="row g-4 g-lg-5">
+      <!-- Column 1: Brand & Description -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="d-flex align-items-center gap-2.5 mb-3">
+          <div class="nvti-footer-logo-badge">
+            <img src="assets/images/logo/NVTI_logo.png" onerror="this.onerror=null; this.src='https://nvtibaddegama.site/images/logo/NVTI_logo.png';" alt="NVTI Logo" style="height: 28px; width: auto; object-fit: contain; filter: brightness(0) invert(1);">
+          </div>
+          <span class="fs-5 fw-bold text-white tracking-tight">Baddegama</span>
         </div>
-        <span class="d-inline-block">
-          <strong>NVTI Baddegama</strong> &bull; National Diploma in ICT (NVQ Level 5) &copy; <?= date('Y') ?>
-        </span>
+        <p class="nvti-footer-desc mb-3">
+          National Vocational Training Institute Baddegama &ndash; Providing quality vocational education and skill development for a better future.
+        </p>
+        <div class="d-flex align-items-center gap-2.5">
+          <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" class="nvti-footer-social-btn" title="NVTI Baddegama Facebook" aria-label="Facebook">
+            <i class="bi bi-facebook"></i>
+          </a>
+          <a href="https://wa.me/94912293119" target="_blank" rel="noopener noreferrer" class="nvti-footer-social-btn" title="Contact via WhatsApp" aria-label="WhatsApp">
+            <i class="bi bi-whatsapp"></i>
+          </a>
+          <a href="https://nvtibaddegama.site/pages/" target="_blank" rel="noopener noreferrer" class="nvti-footer-social-btn" title="Official NVTI Baddegama Website" aria-label="Official Website">
+            <i class="bi bi-globe2"></i>
+          </a>
+        </div>
       </div>
 
-      <!-- Quick Nav Links -->
-      <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 gap-sm-3">
-        <a href="index.php?page=home#instructors" class="text-decoration-none text-secondary hover-primary">Instructors</a>
-        <span class="text-muted opacity-50 d-none d-sm-inline">&bull;</span>
-        <a href="index.php?page=home#curriculum" class="text-decoration-none text-secondary hover-primary">Curriculum</a>
-        <span class="text-muted opacity-50 d-none d-sm-inline">&bull;</span>
-        <a href="index.php?page=login" class="text-decoration-none text-secondary hover-primary">Portal Sign In</a>
-        <span class="text-muted opacity-50 d-none d-sm-inline">&bull;</span>
-        <a href="index.php?page=activate" class="text-decoration-none text-secondary hover-primary">Student Activation</a>
-        <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">Online LMS</span>
+      <!-- Column 2: Quick Links -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <h6 class="nvti-footer-heading">Quick Links</h6>
+        <ul class="nvti-footer-links list-unstyled mb-0">
+          <li><a href="index.php?page=home">Home</a></li>
+          <li><a href="index.php?page=home#instructors">Instructors</a></li>
+          <li><a href="index.php?page=home#curriculum">Course Curriculum (NVQ L5)</a></li>
+          <li><a href="index.php?page=login">Student &amp; Staff Portal Login</a></li>
+          <li><a href="index.php?page=register">Online Student Registration</a></li>
+          <li><a href="index.php?page=activate">Student Account Activation</a></li>
+          <li><a href="https://nvtibaddegama.site/pages/" target="_blank" rel="noopener noreferrer">NVTI Baddegama Main Site</a></li>
+          <li><a href="https://www.vtasl.gov.lk/" target="_blank" rel="noopener noreferrer">VTA Sri Lanka</a></li>
+          <li><a href="https://www.tvec.gov.lk/" target="_blank" rel="noopener noreferrer">Tertiary &amp; Vocational Education Commission (TVEC)</a></li>
+        </ul>
+      </div>
+
+      <!-- Column 3: Find Us (Interactive Google Map) -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <h6 class="nvti-footer-heading">Find Us</h6>
+        <div class="nvti-footer-map-card">
+          <iframe
+            src="https://www.google.com/maps?q=NVTI+Baddegama,+Highway+Entrance+Road,+Baddegama,+Sri+Lanka&output=embed"
+            width="100%"
+            height="185"
+            style="border:0; display:block;"
+            allowfullscreen=""
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            title="NVTI Baddegama Location Map"></iframe>
+        </div>
+        <a href="https://www.google.com/maps/search/?api=1&query=NVTI+Baddegama,+Highway+Entrance+Road,+Baddegama,+Sri+Lanka" target="_blank" rel="noopener noreferrer" class="nvti-footer-map-link d-inline-flex align-items-center gap-1 mt-2">
+          <i class="bi bi-box-arrow-up-right"></i> Open in Google Maps
+        </a>
+      </div>
+
+      <!-- Column 4: Contact Info -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <h6 class="nvti-footer-heading">Contact Info</h6>
+        <ul class="nvti-footer-contact list-unstyled mb-0">
+          <li>
+            <i class="bi bi-geo-alt-fill nvti-contact-ic"></i>
+            <span>NVTI Baddegama,<br>Highway Entrance Road,<br>Baddegama, Sri Lanka.</span>
+          </li>
+          <li>
+            <i class="bi bi-telephone-fill nvti-contact-ic"></i>
+            <a href="tel:+94912293119">+94 91 229 3119</a>
+          </li>
+          <li>
+            <i class="bi bi-telephone-fill nvti-contact-ic"></i>
+            <div>
+              <a href="tel:+94711211729">+94 71 121 1729</a>
+              <div class="nvti-contact-sub">Rathnalatha Pathirage<br>(Deputy Director)</div>
+            </div>
+          </li>
+          <li>
+            <i class="bi bi-envelope-fill nvti-contact-ic"></i>
+            <a href="mailto:nvtibaddegama@vtasl.gov.lk">nvtibaddegama@vtasl.gov.lk</a>
+          </li>
+          <li>
+            <i class="bi bi-envelope-fill nvti-contact-ic"></i>
+            <a href="mailto:infor@nvtibaddegama.site">infor@nvtibaddegama.site</a>
+          </li>
+          <li>
+            <i class="bi bi-envelope-fill nvti-contact-ic"></i>
+            <a href="mailto:baddegamanvti@gmail.com">baddegamanvti@gmail.com</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Copyright Bar -->
+  <div class="nvti-footer-bottom">
+    <div class="container py-3">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 text-center text-md-start small">
+        <div class="nvti-footer-copy">
+          &copy; <?= date('Y') ?> National Vocational Training Institute Baddegama. All rights reserved.
+        </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 nvti-footer-bottom-links">
+          <a href="index.php?page=home">Home</a>
+          <a href="index.php?page=login">Portal Sign In</a>
+          <a href="index.php?page=register">Register</a>
+          <a href="sitemap.xml" target="_blank">Sitemap</a>
+        </div>
       </div>
     </div>
   </div>
 </footer>
+
+<!-- Floating Smooth Back-to-Top Maroon Button -->
+<button type="button" id="nvtiBackToTop" class="nvti-back-to-top" title="Back to top" aria-label="Scroll back to top">
+  <i class="bi bi-chevron-up"></i>
+</button>
 
 <!-- Bootstrap 5 JS Bundle -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
