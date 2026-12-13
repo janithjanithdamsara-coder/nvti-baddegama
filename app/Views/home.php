@@ -2,6 +2,15 @@
 require_once __DIR__ . '/layouts/header.php';
 require_once __DIR__ . '/layouts/navbar.php';
 
+$publicFlashHtml = Flash::render();
+if ($publicFlashHtml !== ''):
+?>
+<div class="nvti-public-flash-wrap">
+  <?= $publicFlashHtml ?>
+</div>
+<?php
+endif;
+
 // Fetch instructors dynamically from the database
 $db = Database::getConnection();
 $instructors = $db->query("

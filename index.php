@@ -189,6 +189,9 @@ switch ($page) {
     case 'master_quick_toggle':
         (new MasterController())->quickToggleSetting();
         break;
+    case 'master_set_season':
+        (new MasterController())->quickSetSeason();
+        break;
     case 'master_storage':
         (new MasterController())->storage();
         break;

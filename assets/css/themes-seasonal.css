@@ -1,0 +1,392 @@
+/* ==========================================================================
+   NVTI Baddegama LMS — Light / Dark Mode & Seasonal Themes Engine
+   ========================================================================== */
+
+/* ---------- Theme & Effects Toggle Controls ---------- */
+.nvti-theme-toggle-public,
+.nvti-fx-toggle-public {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 36px;
+  padding: 0 0.72rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+.nvti-theme-toggle-public:hover,
+.nvti-fx-toggle-public:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.nvti-fx-toggle-public.is-paused {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.nvti-theme-toggle-portal,
+.nvti-fx-toggle-portal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+.nvti-theme-toggle-portal:hover,
+.nvti-fx-toggle-portal:hover {
+  background: #fef2f2;
+  color: #7A1418;
+  border-color: #fecaca;
+}
+.nvti-fx-toggle-portal.is-paused {
+  opacity: 0.5;
+}
+
+/* Smooth icon visibility based on active color mode */
+html[data-theme="dark"] .nvti-icon-moon { display: none !important; }
+html[data-theme="dark"] .nvti-icon-sun  { display: inline-block !important; }
+html:not([data-theme="dark"]) .nvti-icon-sun  { display: none !important; }
+html:not([data-theme="dark"]) .nvti-icon-moon { display: inline-block !important; }
+
+/* ---------- Full Dark Mode Palette (NVTI Maroon + Charcoal Slate) ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --light-bg: #0b1120;
+  --card-bg: #111827;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border-light: #1e293b;
+  --primary-subtle: rgba(122, 20, 24, 0.28);
+  --primary-border-subtle: rgba(248, 113, 113, 0.35);
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .portal-body,
+html[data-theme="dark"] .main-content {
+  background-color: #0b1120 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Navbar & Topbar in Dark Mode */
+html[data-theme="dark"] .navbar-nvti-maroon {
+  background: linear-gradient(90deg, #560d10 0%, #3d090c 100%) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="dark"] .app-portal-topbar {
+  background-color: #0f172a !important;
+  border-bottom-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .app-footer {
+  background-color: #0f172a !important;
+  border-top-color: #1e293b !important;
+  color: #94a3b8 !important;
+}
+
+/* Sidebar in Dark Mode */
+html[data-theme="dark"] .sidebar {
+  background-color: #0f172a !important;
+  border-right-color: #1e293b !important;
+}
+html[data-theme="dark"] .sidebar-brand-box,
+html[data-theme="dark"] .sidebar-pinned-user-box {
+  border-color: #1e293b !important;
+}
+html[data-theme="dark"] .sidebar-link {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .sidebar-link:hover {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .sidebar-link.active {
+  background: linear-gradient(135deg, #7A1418 0%, #991b1b 100%) !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .sidebar-link.active .sidebar-icon {
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .sidebar-user-pill:hover {
+  background-color: #1e293b !important;
+}
+html[data-theme="dark"] .sidebar-heading {
+  color: #64748b !important;
+}
+
+/* Cards, Modals, Dropdowns, Surfaces */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .card-header.bg-white,
+html[data-theme="dark"] .card-footer.bg-white,
+html[data-theme="dark"] .modal-content,
+html[data-theme="dark"] .dropdown-menu {
+  background-color: #111827 !important;
+  color: #e2e8f0 !important;
+  border-color: #1f2937 !important;
+}
+html[data-theme="dark"] .bg-light,
+html[data-theme="dark"] .bg-light.bg-opacity-50,
+html[data-theme="dark"] .bg-light.bg-opacity-75,
+html[data-theme="dark"] .list-group-item {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] .dropdown-item {
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .dropdown-item:hover,
+html[data-theme="dark"] .dropdown-item:focus {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .border,
+html[data-theme="dark"] .border-top,
+html[data-theme="dark"] .border-bottom,
+html[data-theme="dark"] .border-start,
+html[data-theme="dark"] .border-end {
+  border-color: #1f2937 !important;
+}
+
+/* Typography & Utility Overrides */
+html[data-theme="dark"] .text-dark {
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .text-secondary {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .text-muted {
+  color: #94a3b8 !important;
+}
+
+/* Tables in Dark Mode */
+html[data-theme="dark"] .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #e2e8f0;
+  --bs-table-border-color: #1f2937;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.04);
+  --bs-table-hover-color: #ffffff;
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .table-light,
+html[data-theme="dark"] .table thead.table-light th {
+  background-color: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+/* Forms & Buttons in Dark Mode */
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-select,
+html[data-theme="dark"] .input-group-text {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] .form-control::placeholder {
+  color: #64748b !important;
+}
+html[data-theme="dark"] .btn-light,
+html[data-theme="dark"] .nvti-theme-toggle-portal,
+html[data-theme="dark"] .nvti-fx-toggle-portal {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] .btn-light:hover,
+html[data-theme="dark"] .nvti-theme-toggle-portal:hover,
+html[data-theme="dark"] .nvti-fx-toggle-portal:hover {
+  background-color: #334155 !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .btn-outline-dark {
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+html[data-theme="dark"] .btn-outline-dark:hover {
+  background-color: #334155 !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .badge.bg-light {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+html[data-theme="dark"] .accordion-button {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .accordion-item {
+  background-color: #111827 !important;
+  border-color: #1f2937 !important;
+}
+/* Soft inline storage tiles in Dark Mode */
+html[data-theme="dark"] [style*="background: #fff8f8"] {
+  background: rgba(122, 20, 24, 0.22) !important;
+  border-color: rgba(248, 113, 113, 0.32) !important;
+}
+html[data-theme="dark"] [style*="background: #f0fdf4"] {
+  background: rgba(22, 163, 74, 0.16) !important;
+  border-color: rgba(74, 222, 128, 0.3) !important;
+}
+html[data-theme="dark"] [style*="background: #fef2f2"] {
+  background: rgba(122, 20, 24, 0.35) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+html[data-theme="dark"] [style*="background: #f8fafc"] {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+/* ---------- Full-Viewport Seasonal Particle Canvas ---------- */
+#nvtiSeasonalCanvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1040;
+  transition: opacity 0.35s ease;
+}
+html[data-fx-paused="1"] #nvtiSeasonalCanvas,
+html[data-fx-paused="1"] .nvti-navbar-garland {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+/* ---------- Festive Navbar Bottom Garland & Lights ---------- */
+.navbar-nvti-maroon,
+.app-portal-topbar {
+  overflow: visible !important;
+}
+
+.nvti-navbar-garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -22px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 1036;
+  background-repeat: repeat-x;
+  background-position: top center;
+  transition: opacity 0.3s ease;
+}
+
+/* 1. Christmas: Green pine branch garland + red velvet bow + glowing multi-color bulbs */
+.nvti-garland-christmas {
+  height: 28px;
+  bottom: -24px;
+  background-size: 160px 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='28' viewBox='0 0 160 28'%3E%3Cdefs%3E%3Cfilter id='g' x='-40%25' y='-40%25' width='180%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.6' result='b'/%3E%3CfeMerge%3E%3CfeMergeNode in='b'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M0 2 Q40 16 80 4 Q120 16 160 2' fill='none' stroke='%2314532d' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M0 3 Q40 15 80 5 Q120 15 160 3' fill='none' stroke='%2316a34a' stroke-width='2.5' stroke-dasharray='5 4'/%3E%3Cpath d='M12 6 l-5 6 M24 9 l-4 6 M36 11 l-2 6 M48 11 l2 6 M60 9 l4 6 M72 6 l5 6 M92 6 l-5 6 M104 9 l-4 6 M116 11 l-2 6 M128 11 l2 6 M140 9 l4 6 M152 6 l5 6' stroke='%2315803d' stroke-width='1.5' stroke-linecap='round'/%3E%3Cg filter='url(%23g)'%3E%3Cline x1='22' y1='9' x2='22' y2='17' stroke='%23d97706' stroke-width='1'/%3E%3Ccircle cx='22' cy='20' r='3.6' fill='%23ef4444'/%3E%3Ccircle cx='21' cy='18.8' r='1' fill='%23fecaca'/%3E%3Cline x1='52' y1='11' x2='52' y2='18' stroke='%23d97706' stroke-width='1'/%3E%3Ccircle cx='52' cy='21' r='3.6' fill='%23facc15'/%3E%3Ccircle cx='51' cy='19.8' r='1' fill='%23fef9c3'/%3E%3Cline x1='102' y1='9' x2='102' y2='17' stroke='%23d97706' stroke-width='1'/%3E%3Ccircle cx='102' cy='20' r='3.6' fill='%2338bdf8'/%3E%3Ccircle cx='101' cy='18.8' r='1' fill='%23e0f2fe'/%3E%3Cline x1='134' y1='11' x2='134' y2='18' stroke='%23d97706' stroke-width='1'/%3E%3Ccircle cx='134' cy='21' r='3.6' fill='%2322c55e'/%3E%3Ccircle cx='133' cy='19.8' r='1' fill='%23dcfce7'/%3E%3C/g%3E%3Cg transform='translate(80,5)'%3E%3Cpath d='M0 0 C-7 -4 -10 4 -2 5 Z' fill='%23dc2626'/%3E%3Cpath d='M0 0 C7 -4 10 4 2 5 Z' fill='%23dc2626'/%3E%3Cpath d='M-1 4 L-5 12 M1 4 L5 12' stroke='%23b91c1c' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='0' cy='2' r='2.4' fill='%23f59e0b'/%3E%3C/g%3E%3C/svg%3E");
+  animation: nvtiTwinkle 3.2s ease-in-out infinite;
+}
+
+/* 2. New Year: Golden fairy lights & twinkling stars */
+.nvti-garland-new_year {
+  height: 24px;
+  bottom: -20px;
+  background-size: 140px 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='24' viewBox='0 0 140 24'%3E%3Cpath d='M0 2 Q35 14 70 2 Q105 14 140 2' fill='none' stroke='%23f59e0b' stroke-width='1.5' opacity='0.8'/%3E%3Ccircle cx='18' cy='10' r='3' fill='%23fde047'/%3E%3Ccircle cx='46' cy='13' r='2.5' fill='%23f8fafc'/%3E%3Cpolygon points='70,4 72,9 77,9 73,12 74.5,17 70,14 65.5,17 67,12 63,9 68,9' fill='%23fbbf24'/%3E%3Ccircle cx='96' cy='12' r='3' fill='%23f59e0b'/%3E%3Ccircle cx='122' cy='9' r='2.5' fill='%23fde68a'/%3E%3C/svg%3E");
+  animation: nvtiTwinkle 2.5s ease-in-out infinite;
+}
+
+/* 3. Sinhala & Tamil New Year (Avurudu): Golden marigold blossoms & maroon sun-lace */
+.nvti-garland-avurudu {
+  height: 24px;
+  bottom: -20px;
+  background-size: 140px 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='24' viewBox='0 0 140 24'%3E%3Cpath d='M0 2 Q35 12 70 2 Q105 12 140 2' fill='none' stroke='%23f59e0b' stroke-width='2.2'/%3E%3Ccircle cx='35' cy='11' r='4.2' fill='%23f97316'/%3E%3Ccircle cx='35' cy='11' r='2' fill='%23fde047'/%3E%3Ccircle cx='70' cy='6' r='3.5' fill='%23dc2626'/%3E%3Ccircle cx='70' cy='6' r='1.5' fill='%23fef08a'/%3E%3Ccircle cx='105' cy='11' r='4.2' fill='%23eab308'/%3E%3Ccircle cx='105' cy='11' r='2' fill='%23fef9c3'/%3E%3C/svg%3E");
+  animation: nvtiTwinkle 3.6s ease-in-out infinite;
+}
+
+/* 4. Vesak / Poson: Glowing colorful octagonal Vesak lanterns (Vesak Koodu) */
+.nvti-garland-vesak {
+  height: 30px;
+  bottom: -26px;
+  background-size: 160px 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30' viewBox='0 0 160 30'%3E%3Cpath d='M0 2 Q40 10 80 2 Q120 10 160 2' fill='none' stroke='%23fbbf24' stroke-width='1.5' opacity='0.85'/%3E%3Cg%3E%3Cline x1='28' y1='6' x2='28' y2='10' stroke='%23f59e0b' stroke-width='1'/%3E%3Cpolygon points='28,9 34,14 28,20 22,14' fill='%2338bdf8' stroke='%23e0f2fe' stroke-width='1'/%3E%3Cline x1='28' y1='20' x2='28' y2='27' stroke='%2338bdf8' stroke-width='1.3'/%3E%3C/g%3E%3Cg%3E%3Cline x1='80' y1='3' x2='80' y2='8' stroke='%23f59e0b' stroke-width='1'/%3E%3Cpolygon points='80,7 87,13 80,20 73,13' fill='%23facc15' stroke='%23fef9c3' stroke-width='1'/%3E%3Cline x1='80' y1='20' x2='80' y2='28' stroke='%23facc15' stroke-width='1.3'/%3E%3C/g%3E%3Cg%3E%3Cline x1='132' y1='6' x2='132' y2='10' stroke='%23f59e0b' stroke-width='1'/%3E%3Cpolygon points='132,9 138,14 132,20 126,14' fill='%23fb7185' stroke='%23ffe4e6' stroke-width='1'/%3E%3Cline x1='132' y1='20' x2='132' y2='27' stroke='%23fb7185' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E");
+  animation: nvtiTwinkle 3.0s ease-in-out infinite;
+}
+
+@keyframes nvtiTwinkle {
+  0%, 100% { filter: drop-shadow(0 2px 4px rgba(250, 204, 21, 0.35)); opacity: 0.96; }
+  50%      { filter: drop-shadow(0 3px 8px rgba(250, 204, 21, 0.65)); opacity: 1; }
+}
+
+/* ---------- Seasonal Greeting Popup Modal ---------- */
+.nvti-seasonal-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(4px);
+  z-index: 1090;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.nvti-seasonal-popup-backdrop.show {
+  display: flex;
+}
+.nvti-seasonal-popup-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  background: #ffffff;
+  color: #0f172a;
+  animation: nvtiPopupIn 0.28s ease-out;
+}
+html[data-theme="dark"] .nvti-seasonal-popup-card {
+  background: #111827;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+.nvti-seasonal-popup-hero {
+  background: linear-gradient(135deg, #7A1418 0%, #1e1b4b 100%);
+  color: #ffffff;
+  padding: 1.5rem;
+  text-align: center;
+  position: relative;
+}
+@keyframes nvtiPopupIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Floating Public Flash Toast (Home Page Logout Notice) ---------- */
+.nvti-public-flash-wrap {
+  position: fixed;
+  top: 76px;
+  right: 20px;
+  z-index: 1060;
+  width: min(400px, calc(100vw - 32px));
+}
+.nvti-public-flash-wrap .alert {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  border-radius: 12px;
+}

@@ -638,8 +638,11 @@ class AuthController {
 
     public function logout(): void {
         Auth::logout();
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
         Flash::info('You have been securely signed out.');
-        header('Location: index.php?page=login');
+        header('Location: index.php?page=home');
         exit;
     }
 

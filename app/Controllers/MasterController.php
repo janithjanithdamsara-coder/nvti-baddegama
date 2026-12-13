@@ -402,6 +402,7 @@ class MasterController {
             'allow_student_docs',
             'allow_project_edits',
             'global_banner_enabled',
+            'seasonal_popup_enabled',
         ];
 
         $updates = [];
@@ -420,8 +421,21 @@ class MasterController {
         $updates['global_banner_type'] = in_array($bannerType, ['info', 'warning', 'danger', 'success'], true) ? $bannerType : 'info';
         $updates['global_banner_text'] = trim((string)($_POST['global_banner_text'] ?? ''));
 
+        $allowedSeasons = array_keys(MasterManager::getAvailableSeasons());
+        $season = trim((string)($_POST['seasonal_theme'] ?? 'none'));
+        $updates['seasonal_theme'] = in_array($season, $allowedSeasons, true) ? $season : 'none';
+
+        $scope = trim((string)($_POST['seasonal_scope'] ?? 'all'));
+        $updates['seasonal_scope'] = in_array($scope, ['all', 'public_only'], true) ? $scope : 'all';
+
+        $updates['seasonal_popup_title']   = trim((string)($_POST['seasonal_popup_title'] ?? ''));
+        $updates['seasonal_popup_message'] = trim((string)($_POST['seasonal_popup_message'] ?? ''));
+
+        $defaultMode = trim((string)($_POST['default_color_mode'] ?? 'light'));
+        $updates['default_color_mode'] = in_array($defaultMode, ['light', 'dark'], true) ? $defaultMode : 'light';
+
         MasterManager::saveSettings($updates, (int)Auth::id());
-        Auth::logAudit(Auth::id(), 'MASTER_SAVE_SETTINGS', "Updated global system settings (maintenance=" . $updates['maintenance_mode'] . ")");
+        Auth::logAudit(Auth::id(), 'MASTER_SAVE_SETTINGS', "Updated global system settings (maintenance=" . $updates['maintenance_mode'] . ", season=" . $updates['seasonal_theme'] . ")");
         Flash::success("System configuration and feature switches saved!");
 
         header("Location: index.php?page=master_settings");
@@ -442,6 +456,7 @@ class MasterController {
             'allow_student_docs',
             'allow_project_edits',
             'global_banner_enabled',
+            'seasonal_popup_enabled',
         ];
 
         if (in_array($key, $allowed, true)) {
@@ -450,6 +465,26 @@ class MasterController {
             MasterManager::saveSettings([$key => $next], (int)Auth::id());
             Auth::logAudit(Auth::id(), 'MASTER_QUICK_TOGGLE', "Toggled {$key} to " . ($next === '1' ? 'ON' : 'OFF'));
             Flash::success("Switch <strong>{$key}</strong> set to <strong>" . ($next === '1' ? 'ENABLED' : 'DISABLED') . "</strong>.");
+        }
+
+        header("Location: index.php?page=master_dashboard");
+        exit;
+    }
+
+    /**
+     * Quick 1-Click Seasonal Theme Switch from Master Dashboard
+     */
+    public function quickSetSeason(): void {
+        Csrf::checkOrAbort();
+        $season = trim((string)($_POST['seasonal_theme'] ?? 'none'));
+        $seasons = MasterManager::getAvailableSeasons();
+
+        if (isset($seasons[$season])) {
+            MasterManager::saveSettings(['seasonal_theme' => $season], (int)Auth::id());
+            Auth::logAudit(Auth::id(), 'MASTER_SET_SEASON', "Changed seasonal theme to {$season}");
+            Flash::success("Seasonal Theme updated to <strong>" . htmlspecialchars($seasons[$season]['label']) . "</strong>!");
+        } else {
+            Flash::error("Invalid seasonal theme selected.");
         }
 
         header("Location: index.php?page=master_dashboard");
