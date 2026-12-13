@@ -89,6 +89,13 @@ require_once __DIR__ . '/../layouts/navbar.php';
                     <label class="form-label small fw-bold">Max Project ZIP (MB)</label>
                     <input type="number" class="form-control" name="max_project_zip_mb" min="10" max="500" value="<?= e($settings['max_project_zip_mb'] ?? '100') ?>">
                   </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-bold">Default Light / Dark Mode (New Visitors)</label>
+                    <select class="form-select" name="default_color_mode">
+                      <option value="light" <?= ($settings['default_color_mode'] ?? 'light') === 'light' ? 'selected' : '' ?>>Light Mode (Default)</option>
+                      <option value="dark" <?= ($settings['default_color_mode'] ?? 'light') === 'dark' ? 'selected' : '' ?>>Dark Mode</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
@@ -113,80 +120,6 @@ require_once __DIR__ . '/../layouts/navbar.php';
                 <div class="mb-0">
                   <label class="form-label small fw-bold">Broadcast Message</label>
                   <textarea class="form-control form-control-sm" name="global_banner_text" rows="2" placeholder="e.g., Final TVEC CBT Assessments begin next Monday at 09:00 AM!"><?= e($settings['global_banner_text'] ?? '') ?></textarea>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Seasonal Themes, Navbar Effects & Appearance -->
-          <div class="col-12">
-            <div class="card border-0 shadow-sm rounded-4 bg-white">
-              <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div>
-                  <h6 class="fw-bold text-dark mb-0"><i class="bi bi-snow text-info me-2"></i>Seasonal Themes, Festive Navbar &amp; Appearance</h6>
-                  <small class="text-muted">Activate snowfall, festive navbar garland/lights, and optional greeting popups for special seasons.</small>
-                </div>
-                <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-1 fw-bold">
-                  Active: <?= e(MasterManager::getAvailableSeasons()[$settings['seasonal_theme'] ?? 'none']['label'] ?? 'Off') ?>
-                </span>
-              </div>
-              <div class="card-body p-4">
-                <div class="row g-4">
-                  <div class="col-12 col-lg-7">
-                    <label class="form-label small fw-bold text-dark mb-2">Active Seasonal Theme</label>
-                    <div class="row g-2.5 mb-3">
-                      <?php
-                        $activeSeasonVal = $settings['seasonal_theme'] ?? 'none';
-                        foreach (MasterManager::getAvailableSeasons() as $sKey => $sMeta):
-                          $isSel = ($activeSeasonVal === $sKey);
-                      ?>
-                        <div class="col-12 col-sm-6">
-                          <label class="d-flex align-items-start gap-2.5 p-3 rounded-3 border h-100 <?= $isSel ? 'border-danger bg-danger-subtle bg-opacity-25' : 'bg-light bg-opacity-50' ?>" style="cursor: pointer;">
-                            <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="seasonal_theme" value="<?= e($sKey) ?>" <?= $isSel ? 'checked' : '' ?>>
-                            <div>
-                              <div class="fw-bold text-dark small"><i class="bi <?= e($sMeta['icon']) ?> me-1 text-danger"></i><?= e($sMeta['label']) ?></div>
-                              <div class="text-muted" style="font-size: 0.76rem;"><?= e($sMeta['desc']) ?></div>
-                            </div>
-                          </label>
-                        </div>
-                      <?php endforeach; ?>
-                    </div>
-
-                    <div class="row g-3">
-                      <div class="col-12 col-sm-6">
-                        <label class="form-label small fw-bold">Where to Display Seasonal Effects</label>
-                        <select class="form-select form-select-sm" name="seasonal_scope">
-                          <option value="all" <?= ($settings['seasonal_scope'] ?? 'all') === 'all' ? 'selected' : '' ?>>All Pages (Public Home + All Portals)</option>
-                          <option value="public_only" <?= ($settings['seasonal_scope'] ?? 'all') === 'public_only' ? 'selected' : '' ?>>Public Pages Only (Home, Login, Register)</option>
-                        </select>
-                      </div>
-                      <div class="col-12 col-sm-6">
-                        <label class="form-label small fw-bold">Default Light / Dark Mode (New Visitors)</label>
-                        <select class="form-select form-select-sm" name="default_color_mode">
-                          <option value="light" <?= ($settings['default_color_mode'] ?? 'light') === 'light' ? 'selected' : '' ?>>Light Mode (Default)</option>
-                          <option value="dark" <?= ($settings['default_color_mode'] ?? 'light') === 'dark' ? 'selected' : '' ?>>Dark Mode</option>
-                        </select>
-                        <small class="text-muted" style="font-size: 0.72rem;">Users can always switch Light/Dark anytime via the navbar toggle.</small>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="col-12 col-lg-5">
-                    <div class="p-3 rounded-3 border bg-light bg-opacity-50 h-100">
-                      <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" name="seasonal_popup_enabled" id="swSeasonalPopup" value="1" <?= ($settings['seasonal_popup_enabled'] ?? '0') === '1' ? 'checked' : '' ?>>
-                        <label class="form-check-label fw-bold text-dark small" for="swSeasonalPopup">Show Dismissible Seasonal Greeting Popup</label>
-                      </div>
-                      <div class="mb-3">
-                        <label class="form-label small fw-bold">Popup Heading</label>
-                        <input type="text" class="form-control form-control-sm" name="seasonal_popup_title" value="<?= e($settings['seasonal_popup_title'] ?? '') ?>" placeholder="Season's Greetings from NVTI Baddegama!">
-                      </div>
-                      <div class="mb-0">
-                        <label class="form-label small fw-bold">Popup Message</label>
-                        <textarea class="form-control form-control-sm" name="seasonal_popup_message" rows="3" placeholder="Write a warm festive message or intake announcement..."><?= e($settings['seasonal_popup_message'] ?? '') ?></textarea>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>

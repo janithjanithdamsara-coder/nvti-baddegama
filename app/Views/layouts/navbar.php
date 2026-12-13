@@ -49,22 +49,11 @@ $userFullName = Auth::name();
 $userEmail = Auth::user()['email'] ?? '';
 $userInitial = !empty($userFullName) ? strtoupper(substr($userFullName, 0, 1)) : 'U';
 $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? null);
-
-$activeSeasonName = (!empty($seasonalCfg['active_here']) && !empty($seasonalCfg['theme']) && $seasonalCfg['theme'] !== 'none')
-    ? $seasonalCfg['theme']
-    : '';
-$seasonIconClass = match ($activeSeasonName) {
-    'christmas' => 'bi-snow',
-    'new_year'  => 'bi-stars',
-    'avurudu'   => 'bi-brightness-high-fill',
-    'vesak'     => 'bi-lamp-fill',
-    default     => 'bi-sparkles'
-};
 ?>
 
 <?php if (!$isLoggedIn || $isPublicPage): ?>
   <!-- ================= PUBLIC NVTI MAROON NAVBAR ================= -->
-  <nav class="navbar navbar-expand-lg navbar-nvti-maroon sticky-top position-relative">
+  <nav class="navbar navbar-expand-lg navbar-nvti-maroon sticky-top">
     <div class="container-fluid px-3 px-md-4">
       <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none py-1" href="index.php">
         <img src="assets/images/logo/NVTI_logo.png" onerror="this.onerror=null; this.src='https://nvtibaddegama.site/images/logo/NVTI_logo.png';" alt="NVTI Logo" style="height: 36px; width: auto; max-width: 140px; object-fit: contain; filter: brightness(0) invert(1);">
@@ -95,14 +84,6 @@ $seasonIconClass = match ($activeSeasonName) {
         </ul>
 
         <ul class="navbar-nav ms-auto align-items-center gap-2">
-          <?php if ($activeSeasonName !== ''): ?>
-            <li class="nav-item">
-              <button type="button" id="nvtiFxToggle" class="nvti-fx-toggle-public nvti-fx-toggle-btn" title="Pause / Resume Seasonal Effects" aria-label="Toggle seasonal effects">
-                <i class="bi <?= e($seasonIconClass) ?>"></i>
-                <span class="d-none d-xl-inline">FX</span>
-              </button>
-            </li>
-          <?php endif; ?>
           <li class="nav-item">
             <button type="button" id="nvtiThemeToggle" class="nvti-theme-toggle-public nvti-theme-toggle-btn" title="Switch Light / Dark Mode" aria-label="Switch theme">
               <i class="bi bi-moon-stars-fill nvti-icon-moon"></i>
@@ -132,9 +113,6 @@ $seasonIconClass = match ($activeSeasonName) {
         </ul>
       </div>
     </div>
-    <?php if ($activeSeasonName !== ''): ?>
-      <div class="nvti-navbar-garland nvti-garland-<?= e($activeSeasonName) ?>" aria-hidden="true"></div>
-    <?php endif; ?>
   </nav>
 
 <?php else: ?>
@@ -172,12 +150,6 @@ $seasonIconClass = match ($activeSeasonName) {
             <span class="d-md-none">Master</span>
           </button>
         </form>
-      <?php endif; ?>
-
-      <?php if ($activeSeasonName !== ''): ?>
-        <button type="button" id="nvtiFxToggle" class="nvti-fx-toggle-portal nvti-fx-toggle-btn" title="Pause / Resume Seasonal Effects" aria-label="Toggle seasonal effects">
-          <i class="bi <?= e($seasonIconClass) ?>"></i>
-        </button>
       <?php endif; ?>
 
       <!-- Light / Dark Mode Toggle -->
@@ -247,9 +219,6 @@ $seasonIconClass = match ($activeSeasonName) {
         </ul>
       </div>
     </div>
-    <?php if ($activeSeasonName !== ''): ?>
-      <div class="nvti-navbar-garland nvti-garland-<?= e($activeSeasonName) ?>" aria-hidden="true"></div>
-    <?php endif; ?>
   </header>
 
   <?php

@@ -150,29 +150,6 @@ $isMaint = ($settings['maintenance_mode'] ?? '0') === '1';
                   </div>
                 <?php endforeach; ?>
               </div>
-
-              <!-- 1-Click Seasonal Theme Quick Selector -->
-              <div class="border-top mt-2 pt-3 px-2">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="small fw-bold text-dark"><i class="bi bi-snow text-info me-1"></i>Seasonal Theme &amp; Navbar Decoration</span>
-                  <small class="text-muted">1-Click Switch</small>
-                </div>
-                <div class="d-flex flex-wrap gap-1.5">
-                  <?php
-                    $curSeason = $settings['seasonal_theme'] ?? 'none';
-                    foreach (MasterManager::getAvailableSeasons() as $sKey => $sMeta):
-                      $isAct = ($curSeason === $sKey);
-                  ?>
-                    <form action="index.php?page=master_set_season" method="POST" class="m-0">
-                      <?= Csrf::field() ?>
-                      <input type="hidden" name="seasonal_theme" value="<?= e($sKey) ?>">
-                      <button type="submit" class="btn btn-sm rounded-pill px-2.5 py-1 fw-semibold <?= $isAct ? 'btn-danger' : 'btn-outline-secondary' ?>" style="<?= $isAct ? 'background:#7A1418;border-color:#7A1418;' : '' ?>">
-                        <i class="bi <?= e($sMeta['icon']) ?> me-1"></i><?= e($sMeta['short']) ?>
-                      </button>
-                    </form>
-                  <?php endforeach; ?>
-                </div>
-              </div>
             </div>
           </div>
         </div>

@@ -35,94 +35,20 @@ class MasterManager {
             'global_banner_enabled'    => '0',
             'global_banner_type'       => 'info',
             'global_banner_text'       => '',
-            'seasonal_theme'           => 'christmas',
-            'seasonal_scope'           => 'all',
-            'seasonal_popup_enabled'   => '0',
-            'seasonal_popup_title'     => "Season's Greetings from NVTI Baddegama!",
-            'seasonal_popup_message'   => 'Wishing all ICT National Diploma (NVQ Level 5) students and lecturers a joyful festive season!',
             'default_color_mode'       => 'light',
         ];
     }
 
     /**
-     * Built-in seasonal visual theme catalog
+     * Resolve default color mode ('light' or 'dark') for layout rendering
      */
-    public static function getAvailableSeasons(): array {
-        return [
-            'none' => [
-                'label' => 'Off (Default)',
-                'short' => 'Off',
-                'icon'  => 'bi-slash-circle',
-                'desc'  => 'Standard clean NVTI Baddegama theme with no seasonal animations.',
-            ],
-            'christmas' => [
-                'label' => 'Christmas Season',
-                'short' => 'Christmas',
-                'icon'  => 'bi-snow',
-                'desc'  => 'Falling snowflakes + pine garland, red ribbons & glowing colorful Christmas lights on navbar.',
-            ],
-            'new_year' => [
-                'label' => 'New Year Celebration',
-                'short' => 'New Year',
-                'icon'  => 'bi-stars',
-                'desc'  => 'Golden confetti sparkles + twinkling golden fairy lights along the navbar.',
-            ],
-            'avurudu' => [
-                'label' => 'Sinhala & Tamil New Year (Avurudu)',
-                'short' => 'Avurudu',
-                'icon'  => 'bi-brightness-high-fill',
-                'desc'  => 'Drifting golden marigold & erabadu petals + festive gold-maroon navbar border.',
-            ],
-            'vesak' => [
-                'label' => 'Vesak / Poson Festival',
-                'short' => 'Vesak',
-                'icon'  => 'bi-lamp-fill',
-                'desc'  => 'Glowing lotus petals & warm embers + colorful glowing Vesak lanterns along the navbar.',
-            ],
-        ];
-    }
-
-    /**
-     * Resolve active seasonal & color mode configuration for layout rendering
-     */
-    public static function getActiveSeasonalConfig(bool $isPublicPage = false): array {
-        $theme = 'none';
-        $scope = 'all';
-        $popupEnabled = false;
-        $popupTitle = '';
-        $popupMessage = '';
-        $defaultColorMode = 'light';
-
+    public static function getDefaultColorMode(): string {
         try {
-            $theme = self::getSetting('seasonal_theme', 'christmas');
-            $scope = self::getSetting('seasonal_scope', 'all');
-            $popupEnabled = self::isEnabled('seasonal_popup_enabled', false);
-            $popupTitle = trim(self::getSetting('seasonal_popup_title', ''));
-            $popupMessage = trim(self::getSetting('seasonal_popup_message', ''));
-            $defaultColorMode = self::getSetting('default_color_mode', 'light');
+            $mode = self::getSetting('default_color_mode', 'light');
+            return in_array($mode, ['light', 'dark'], true) ? $mode : 'light';
         } catch (Throwable $e) {
-            $theme = 'none';
+            return 'light';
         }
-
-        $validThemes = array_keys(self::getAvailableSeasons());
-        if (!in_array($theme, $validThemes, true)) {
-            $theme = 'none';
-        }
-        if (!in_array($defaultColorMode, ['light', 'dark'], true)) {
-            $defaultColorMode = 'light';
-        }
-
-        $isActiveHere = ($theme !== 'none') && ($scope === 'all' || $isPublicPage);
-
-        return [
-            'theme'              => $theme,
-            'scope'              => $scope,
-            'active_here'        => $isActiveHere,
-            'popup_enabled'      => $isActiveHere && $popupEnabled && ($popupTitle !== '' || $popupMessage !== ''),
-            'popup_title'        => $popupTitle,
-            'popup_message'      => $popupMessage,
-            'default_color_mode' => $defaultColorMode,
-        ];
     }
 
     /**
