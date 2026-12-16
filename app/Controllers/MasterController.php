@@ -420,9 +420,6 @@ class MasterController {
         $updates['global_banner_type'] = in_array($bannerType, ['info', 'warning', 'danger', 'success'], true) ? $bannerType : 'info';
         $updates['global_banner_text'] = trim((string)($_POST['global_banner_text'] ?? ''));
 
-        $defaultMode = trim((string)($_POST['default_color_mode'] ?? 'light'));
-        $updates['default_color_mode'] = in_array($defaultMode, ['light', 'dark'], true) ? $defaultMode : 'light';
-
         MasterManager::saveSettings($updates, (int)Auth::id());
         Auth::logAudit(Auth::id(), 'MASTER_SAVE_SETTINGS', "Updated global system settings (maintenance=" . $updates['maintenance_mode'] . ")");
         Flash::success("System configuration and feature switches saved!");

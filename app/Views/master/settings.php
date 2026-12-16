@@ -89,13 +89,6 @@ require_once __DIR__ . '/../layouts/navbar.php';
                     <label class="form-label small fw-bold">Max Project ZIP (MB)</label>
                     <input type="number" class="form-control" name="max_project_zip_mb" min="10" max="500" value="<?= e($settings['max_project_zip_mb'] ?? '100') ?>">
                   </div>
-                  <div class="col-12">
-                    <label class="form-label small fw-bold">Default Light / Dark Mode (New Visitors)</label>
-                    <select class="form-select" name="default_color_mode">
-                      <option value="light" <?= ($settings['default_color_mode'] ?? 'light') === 'light' ? 'selected' : '' ?>>Light Mode (Default)</option>
-                      <option value="dark" <?= ($settings['default_color_mode'] ?? 'light') === 'dark' ? 'selected' : '' ?>>Dark Mode</option>
-                    </select>
-                  </div>
                 </div>
               </div>
             </div>

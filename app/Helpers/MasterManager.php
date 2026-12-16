@@ -35,20 +35,7 @@ class MasterManager {
             'global_banner_enabled'    => '0',
             'global_banner_type'       => 'info',
             'global_banner_text'       => '',
-            'default_color_mode'       => 'light',
         ];
-    }
-
-    /**
-     * Resolve default color mode ('light' or 'dark') for layout rendering
-     */
-    public static function getDefaultColorMode(): string {
-        try {
-            $mode = self::getSetting('default_color_mode', 'light');
-            return in_array($mode, ['light', 'dark'], true) ? $mode : 'light';
-        } catch (Throwable $e) {
-            return 'light';
-        }
     }
 
     /**

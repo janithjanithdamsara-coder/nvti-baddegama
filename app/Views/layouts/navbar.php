@@ -84,14 +84,6 @@ $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? 
         </ul>
 
         <ul class="navbar-nav ms-auto align-items-center gap-2">
-          <li class="nav-item">
-            <button type="button" id="nvtiThemeToggle" class="nvti-theme-toggle-public nvti-theme-toggle-btn" title="Switch Light / Dark Mode" aria-label="Switch theme">
-              <i class="bi bi-moon-stars-fill nvti-icon-moon"></i>
-              <i class="bi bi-sun-fill text-warning nvti-icon-sun"></i>
-              <span class="d-none d-xl-inline nvti-icon-moon">Dark</span>
-              <span class="d-none d-xl-inline nvti-icon-sun">Light</span>
-            </button>
-          </li>
           <?php if ($isLoggedIn): ?>
             <li class="nav-item">
               <a class="btn-navbar-white d-inline-flex align-items-center gap-1" href="index.php?page=dashboard">
@@ -151,12 +143,6 @@ $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? 
           </button>
         </form>
       <?php endif; ?>
-
-      <!-- Light / Dark Mode Toggle -->
-      <button type="button" id="nvtiThemeToggle" class="nvti-theme-toggle-portal nvti-theme-toggle-btn" title="Switch Light / Dark Mode" aria-label="Switch theme">
-        <i class="bi bi-moon-stars-fill nvti-icon-moon"></i>
-        <i class="bi bi-sun-fill text-warning nvti-icon-sun"></i>
-      </button>
 
       <!-- Public Site Link Button -->
       <a href="index.php?page=home" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 px-md-3 py-1 d-inline-flex align-items-center gap-1.5 fw-medium text-decoration-none" title="Visit Public Website">

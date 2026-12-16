@@ -7,35 +7,17 @@ require_once __DIR__ . '/../../Helpers/Auth.php';
 require_once __DIR__ . '/../../Helpers/Sanitizer.php';
 require_once __DIR__ . '/../../Helpers/Csrf.php';
 require_once __DIR__ . '/../../Helpers/Flash.php';
-if (file_exists(__DIR__ . '/../../Helpers/MasterManager.php')) {
-    require_once __DIR__ . '/../../Helpers/MasterManager.php';
-}
 
 $pageTitle = $pageTitle ?? APP_NAME;
 $isPublicPage = in_array($_GET['page'] ?? 'home', ['home', 'login', 'register', 'activate', 'forgot_password']);
 $bodyClass = (Auth::check() && !$isPublicPage) ? 'portal-body' : '';
-
-$defaultColorMode = class_exists('MasterManager')
-    ? MasterManager::getDefaultColorMode()
-    : 'light';
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="<?= e($defaultColorMode) ?>" data-bs-theme="<?= e($defaultColorMode) ?>">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($pageTitle) ?> | <?= APP_NAME ?></title>
-  <!-- Zero-Flash Light/Dark Mode Restore -->
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem('nvti_theme');
-        var theme = (saved === 'dark' || saved === 'light') ? saved : '<?= e($defaultColorMode) ?>';
-        document.documentElement.setAttribute('data-theme', theme);
-        document.documentElement.setAttribute('data-bs-theme', theme);
-      } catch (e) {}
-    })();
-  </script>
   
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -49,7 +31,7 @@ $defaultColorMode = class_exists('MasterManager')
   <script src="assets/js/lucide.min.js"></script>
   <!-- Custom Styles (with cache busting) -->
   <link rel="stylesheet" href="assets/css/custom.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/custom.css') ? filemtime(__DIR__ . '/../../../assets/css/custom.css') : time() ?>">
-  <!-- Light/Dark Theme Styles -->
+  <!-- Footer, Back-to-Top & Public Toast Styles -->
   <link rel="stylesheet" href="assets/css/themes-seasonal.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/themes-seasonal.css') ? filemtime(__DIR__ . '/../../../assets/css/themes-seasonal.css') : time() ?>">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
