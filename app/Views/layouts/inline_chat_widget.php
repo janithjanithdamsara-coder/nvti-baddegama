@@ -54,7 +54,7 @@ $widgetUserId = (int)Auth::id();
   <div class="nvti-chat-widget-body">
 
     <!-- VIEW 1: Rooms & Classmates -->
-    <div class="d-flex flex-column h-100" data-widget-rooms-view>
+    <div class="d-flex flex-column flex-grow-1 min-h-0" data-widget-rooms-view>
       <div class="nvti-chat-widget-tabs">
         <button type="button" class="nvti-chat-wtab active" data-wtab="group">Groups</button>
         <button type="button" class="nvti-chat-wtab" data-wtab="direct">Direct</button>
@@ -66,7 +66,7 @@ $widgetUserId = (int)Auth::id();
       </div>
 
       <div class="d-none flex-column flex-grow-1 min-h-0" data-widget-people-wrap style="display:flex;">
-        <div class="p-2 border-bottom bg-white">
+        <div class="p-2 border-bottom bg-white flex-shrink-0">
           <input type="text" class="form-control form-control-sm rounded-pill px-3" data-widget-people-search placeholder="Find a classmate to chat...">
         </div>
         <div class="nvti-chat-rooms-list" data-widget-people-list></div>
@@ -74,7 +74,7 @@ $widgetUserId = (int)Auth::id();
     </div>
 
     <!-- VIEW 2: Active Conversation -->
-    <div class="d-none flex-column h-100 min-h-0" data-widget-conv-view style="display:flex;">
+    <div class="d-none flex-column flex-grow-1 min-h-0" data-widget-conv-view style="display:flex;">
       <div class="nvti-chat-error-banner d-none" data-chat-error></div>
       <div class="nvti-chat-messages" data-chat-messages></div>
 
