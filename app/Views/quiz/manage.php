@@ -231,14 +231,13 @@ $typeBadges = [
 <!-- Create New Quiz Modal (Prominent Timed vs Untimed Selector) -->
 <div class="modal fade" id="createQuizModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content rounded-4 border-0 shadow">
+    <form action="index.php?page=quiz_save" method="POST" class="modal-content rounded-4 border-0 shadow">
+      <?= Csrf::field() ?>
       <div class="modal-header text-white" style="background:#7A1418;">
         <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle-fill me-2 text-warning"></i>Create New MCQ / CBT Quiz</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
-      <form action="index.php?page=quiz_save" method="POST">
-        <?= Csrf::field() ?>
-        <div class="modal-body p-4">
+      <div class="modal-body p-4">
           <div class="row g-3">
             <div class="col-12">
               <label class="form-label small fw-bold">Quiz Title *</label>
@@ -368,8 +367,7 @@ $typeBadges = [
             Create Quiz &amp; Add Questions <i class="bi bi-arrow-right ms-1"></i>
           </button>
         </div>
-      </form>
-    </div>
+    </form>
   </div>
 </div>
 

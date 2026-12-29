@@ -286,17 +286,16 @@ $availUntilVal = !empty($quiz['available_until']) ? date('Y-m-d\TH:i', strtotime
 <!-- Edit Quiz Settings Modal -->
 <div class="modal fade" id="editQuizSettingsModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content rounded-4 border-0 shadow">
+    <form action="index.php?page=quiz_save" method="POST" class="modal-content rounded-4 border-0 shadow">
+      <?= Csrf::field() ?>
+      <input type="hidden" name="quiz_id" value="<?= (int)$quiz['id'] ?>">
+      <input type="hidden" name="status" value="<?= e($quiz['status']) ?>">
+      <input type="hidden" name="return_to_builder" value="1">
       <div class="modal-header text-white" style="background:#7A1418;">
         <h5 class="modal-title fw-bold"><i class="bi bi-gear me-2"></i>Edit Quiz Settings</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
-      <form action="index.php?page=quiz_save" method="POST">
-        <?= Csrf::field() ?>
-        <input type="hidden" name="quiz_id" value="<?= (int)$quiz['id'] ?>">
-        <input type="hidden" name="status" value="<?= e($quiz['status']) ?>">
-        <input type="hidden" name="return_to_builder" value="1">
-        <div class="modal-body p-4">
+      <div class="modal-body p-4">
           <div class="row g-3">
             <div class="col-12">
               <label class="form-label small fw-bold">Quiz Title *</label>
@@ -414,8 +413,7 @@ $availUntilVal = !empty($quiz['available_until']) ? date('Y-m-d\TH:i', strtotime
           <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-danger btn-sm rounded-pill px-4 fw-bold" style="background:#7A1418;border-color:#7A1418;">Save Changes</button>
         </div>
-      </form>
-    </div>
+    </form>
   </div>
 </div>
 
@@ -474,15 +472,14 @@ EXP: The <a> anchor tag creates hyperlinks."></textarea>
 <!-- Reusable Question Bank Modal -->
 <div class="modal fade" id="questionBankModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content rounded-4 border-0 shadow">
+    <form action="index.php?page=quiz_import_bank" method="POST" class="modal-content rounded-4 border-0 shadow">
+      <?= Csrf::field() ?>
+      <input type="hidden" name="quiz_id" value="<?= (int)$quiz['id'] ?>">
       <div class="modal-header bg-primary text-white">
         <h5 class="modal-title fw-bold"><i class="bi bi-collection me-2"></i>Import from Question Bank</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
-      <form action="index.php?page=quiz_import_bank" method="POST">
-        <?= Csrf::field() ?>
-        <input type="hidden" name="quiz_id" value="<?= (int)$quiz['id'] ?>">
-        <div class="modal-body p-3">
+      <div class="modal-body p-3">
           <?php if (empty($bankQuestions)): ?>
             <div class="text-center text-muted small py-5">No reusable questions found in other quizzes yet.</div>
           <?php else: ?>
@@ -511,8 +508,7 @@ EXP: The <a> anchor tag creates hyperlinks."></textarea>
           <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" <?= empty($bankQuestions) ? 'disabled' : '' ?>>Copy Selected Questions</button>
         </div>
-      </form>
-    </div>
+    </form>
   </div>
 </div>
 
