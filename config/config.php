@@ -89,7 +89,7 @@ define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
 define('DB_PORT', getenv('DB_PORT') ?: '3306');
 define('DB_NAME', getenv('DB_NAME') ?: 'educore_lms');
 define('DB_USER', getenv('DB_USER') ?: (PHP_OS_FAMILY === 'Linux' ? 'educore_user' : 'root'));
-define('DB_PASS', getenv('DB_PASS') ?: (PHP_OS_FAMILY === 'Linux' ? 'EducoreNVTI@2026' : ''));
+define('DB_PASS', getenv('DB_PASS') ?: '');
 define('DB_CHARSET', 'utf8mb4');
 
 // Security Settings
