@@ -237,62 +237,6 @@ require_once __DIR__ . '/../layouts/navbar.php';
                 </div>
               </div>
             </div>
-
-            <!-- Submit / Edit Modal (only rendered if not locked) -->
-            <?php if (!$isLocked): ?>
-              <div class="modal fade" id="submitModal<?= (int)$a['id'] ?>" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-                  <form action="index.php?page=student_submit_assignment" method="POST" enctype="multipart/form-data" class="modal-content border-0 shadow rounded-4 overflow-hidden">
-                    <?= Csrf::field() ?>
-                    <input type="hidden" name="assignment_id" value="<?= (int)$a['id'] ?>">
-
-                    <div class="modal-header text-white py-3" style="background:#7A1418;">
-                      <h5 class="modal-title fw-bold">
-                        <i class="bi <?= $isSubmitted ? 'bi-pencil-square' : 'bi-cloud-arrow-up-fill' ?> me-2 text-warning"></i>
-                        <?= $isResubmit ? 'Upload Corrected Answer' : ($isSubmitted ? 'Change / Update Submission' : 'Submit Assignment') ?>
-                      </h5>
-                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                    </div>
-
-                    <div class="modal-body p-4 text-start">
-                      <div class="p-3 bg-light rounded-3 mb-3">
-                        <strong class="text-dark d-block"><?= e($a['title']) ?></strong>
-                        <small class="text-muted">Deadline: <?= date('M d, Y h:i A', strtotime($a['deadline'])) ?></small>
-                        <?php if ($isSubmitted): ?>
-                          <div class="small text-primary mt-1"><i class="bi bi-file-earmark-check me-1"></i>Current file: <strong><?= e($a['sub_orig_name']) ?></strong></div>
-                        <?php endif; ?>
-                      </div>
-
-                      <?php if ($isDeadlinePassed): ?>
-                        <div class="alert alert-warning py-2 small mb-3">
-                          <i class="bi bi-exclamation-triangle-fill me-1"></i> The deadline has passed. Uploads will be marked as a <strong>Late Submission</strong>.
-                        </div>
-                      <?php endif; ?>
-
-                      <div class="mb-3">
-                        <label class="form-label fw-semibold small text-secondary">
-                          <?= $isSubmitted ? 'Replace Answer File (Optional — leave empty to update notes only)' : 'Upload Assignment File *' ?>
-                        </label>
-                        <input type="file" name="submission_file" class="form-control" accept=".pdf,.doc,.docx,.zip,.rar,.txt,.sql,.jpg,.jpeg,.png,.webp" <?= $isSubmitted ? '' : 'required' ?>>
-                        <small class="text-muted">Formats: PDF, Word (DOC/DOCX), SQL, TXT, Images (JPG/PNG), ZIP/RAR. Max 25MB.</small>
-                      </div>
-
-                      <div class="mb-0">
-                        <label class="form-label fw-semibold small text-secondary">Student Notes / Remarks (Optional)</label>
-                        <textarea name="student_comment" class="form-control" rows="2" placeholder="Optional comments for your lecturer..."><?= e($a['student_comment'] ?? '') ?></textarea>
-                      </div>
-                    </div>
-
-                    <div class="modal-footer bg-light py-2 px-4">
-                      <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-                      <button type="submit" class="btn btn-danger btn-sm px-4 rounded-pill fw-bold" style="background:#7A1418;border-color:#7A1418;">
-                        <?= $isSubmitted ? 'Save Changes' : 'Confirm &amp; Upload' ?>
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            <?php endif; ?>
           <?php endforeach; ?>
         <?php endif; ?>
       </div>
@@ -300,5 +244,70 @@ require_once __DIR__ . '/../layouts/navbar.php';
     </div>
   </main>
 </div>
+
+<?php if (!empty($assignments)): ?>
+  <!-- Submit / Edit Modals (Rendered outside .row/.app-wrapper for clean Bootstrap 5 modal layout) -->
+  <?php foreach ($assignments as $a):
+    $isSubmitted = !empty($a['submission_id']);
+    $status = (string)($a['submission_status'] ?? '');
+    $isLocked = in_array($status, ['graded', 'approved'], true);
+    $isResubmit = ($status === 'resubmit_required');
+    $isDeadlinePassed = (strtotime($a['deadline']) < time());
+    if ($isLocked) continue;
+  ?>
+    <div class="modal fade" id="submitModal<?= (int)$a['id'] ?>" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form action="index.php?page=student_submit_assignment" method="POST" enctype="multipart/form-data" class="modal-content border-0 shadow rounded-4 overflow-hidden">
+          <?= Csrf::field() ?>
+          <input type="hidden" name="assignment_id" value="<?= (int)$a['id'] ?>">
+
+          <div class="modal-header text-white py-3" style="background:#7A1418;">
+            <h5 class="modal-title fw-bold">
+              <i class="bi <?= $isSubmitted ? 'bi-pencil-square' : 'bi-cloud-arrow-up-fill' ?> me-2 text-warning"></i>
+              <?= $isResubmit ? 'Upload Corrected Answer' : ($isSubmitted ? 'Change / Update Submission' : 'Submit Assignment') ?>
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body p-4 text-start">
+            <div class="p-3 bg-light rounded-3 mb-3">
+              <strong class="text-dark d-block"><?= e($a['title']) ?></strong>
+              <small class="text-muted">Deadline: <?= date('M d, Y h:i A', strtotime($a['deadline'])) ?></small>
+              <?php if ($isSubmitted): ?>
+                <div class="small text-primary mt-1"><i class="bi bi-file-earmark-check me-1"></i>Current file: <strong><?= e($a['sub_orig_name']) ?></strong></div>
+              <?php endif; ?>
+            </div>
+
+            <?php if ($isDeadlinePassed): ?>
+              <div class="alert alert-warning py-2 small mb-3">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i> The deadline has passed. Uploads will be marked as a <strong>Late Submission</strong>.
+              </div>
+            <?php endif; ?>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small text-secondary">
+                <?= $isSubmitted ? 'Replace Answer File (Optional — leave empty to update notes only)' : 'Upload Assignment File *' ?>
+              </label>
+              <input type="file" name="submission_file" class="form-control" accept=".pdf,.doc,.docx,.zip,.rar,.txt,.sql,.jpg,.jpeg,.png,.webp" <?= $isSubmitted ? '' : 'required' ?>>
+              <small class="text-muted">Formats: PDF, Word (DOC/DOCX), SQL, TXT, Images (JPG/PNG), ZIP/RAR. Max 25MB.</small>
+            </div>
+
+            <div class="mb-0">
+              <label class="form-label fw-semibold small text-secondary">Student Notes / Remarks (Optional)</label>
+              <textarea name="student_comment" class="form-control" rows="2" placeholder="Optional comments for your lecturer..."><?= e($a['student_comment'] ?? '') ?></textarea>
+            </div>
+          </div>
+
+          <div class="modal-footer bg-light py-2 px-4">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-danger btn-sm px-4 rounded-pill fw-bold" style="background:#7A1418;border-color:#7A1418;">
+              <?= $isSubmitted ? 'Save Changes' : 'Confirm &amp; Upload' ?>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <?php endforeach; ?>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

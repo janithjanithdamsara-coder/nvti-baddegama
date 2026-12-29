@@ -181,58 +181,6 @@ $missingCount = count($missingStudents ?? []);
                         </button>
                       </td>
                     </tr>
-
-                    <!-- Review / Approve & Mark Modal -->
-                    <div class="modal fade" id="gradeModal<?= (int)$sub['id'] ?>" tabindex="-1" aria-hidden="true">
-                      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-                        <form action="index.php?page=teacher_grade_submission" method="POST" class="modal-content border-0 shadow rounded-4 overflow-hidden">
-                          <?= Csrf::field() ?>
-                          <input type="hidden" name="submission_id" value="<?= (int)$sub['id'] ?>">
-                          <input type="hidden" name="assignment_id" value="<?= (int)$selectedAssignment['id'] ?>">
-
-                          <div class="modal-header text-white py-3" style="background:#7A1418;">
-                            <h5 class="modal-title fw-bold"><i class="bi bi-patch-check-fill me-2 text-warning"></i>Review &amp; Approve Submission</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                          </div>
-
-                          <div class="modal-body p-4 text-start">
-                            <div class="p-3 bg-light rounded-3 mb-3 d-flex justify-content-between align-items-center gap-2">
-                              <div>
-                                <div class="fw-bold text-dark"><?= e($sub['student_name']) ?> (<?= e($sub['student_code'] ?: 'Student') ?>)</div>
-                                <div class="small text-muted"><?= e($sub['original_filename']) ?></div>
-                              </div>
-                              <a href="index.php?page=view_submission&amp;id=<?= (int)$sub['id'] ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3 flex-shrink-0">
-                                <i class="bi bi-eye me-1"></i> Preview
-                              </a>
-                            </div>
-
-                            <div class="mb-3">
-                              <label class="form-label fw-semibold small text-secondary">Review Action / Status *</label>
-                              <select name="status" class="form-select js-review-status" data-marks-wrap="marksWrap<?= (int)$sub['id'] ?>" required>
-                                <option value="graded" <?= ($sub['status'] === 'graded' || $sub['status'] === 'submitted') ? 'selected' : '' ?>>Approve &amp; Award Marks (Locks Submission)</option>
-                                <option value="approved" <?= ($sub['status'] === 'approved') ? 'selected' : '' ?>>Approve Only — Reviewed (Marks Pending, Locks Submission)</option>
-                                <option value="resubmit_required" <?= ($sub['status'] === 'resubmit_required') ? 'selected' : '' ?>>Request Revision (Unlock so Student Can Re-upload)</option>
-                              </select>
-                            </div>
-
-                            <div class="mb-3" id="marksWrap<?= (int)$sub['id'] ?>">
-                              <label class="form-label fw-semibold small text-secondary">Award Marks (Max: <?= number_format((float)$selectedAssignment['total_marks'], 0) ?>) <span class="js-marks-req-hint text-danger">*</span></label>
-                              <input type="number" step="0.5" min="0" max="<?= e($selectedAssignment['total_marks']) ?>" name="marks" class="form-control js-marks-input" value="<?= e($sub['marks'] ?? '') ?>">
-                            </div>
-
-                            <div class="mb-0">
-                              <label class="form-label fw-semibold small text-secondary">Lecturer Feedback / Corrections</label>
-                              <textarea name="feedback" class="form-control" rows="3" placeholder="Praise, corrections, or what the student needs to fix..."><?= e($sub['feedback'] ?? '') ?></textarea>
-                            </div>
-                          </div>
-
-                          <div class="modal-footer bg-light py-2 px-4">
-                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-success btn-sm px-4 rounded-pill fw-bold">Save Review</button>
-                          </div>
-                        </form>
-                      </div>
-                    </div>
                   <?php endforeach; ?>
                 <?php endif; ?>
               </tbody>
@@ -280,6 +228,62 @@ $missingCount = count($missingStudents ?? []);
     </div>
   </main>
 </div>
+
+<?php if ($selectedAssignment && !empty($submissions)): ?>
+  <!-- Review / Approve & Mark Modals (Rendered outside <table> for valid HTML5 & clean Bootstrap 5 modal layout) -->
+  <?php foreach ($submissions as $sub): ?>
+    <div class="modal fade" id="gradeModal<?= (int)$sub['id'] ?>" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form action="index.php?page=teacher_grade_submission" method="POST" class="modal-content border-0 shadow rounded-4 overflow-hidden">
+          <?= Csrf::field() ?>
+          <input type="hidden" name="submission_id" value="<?= (int)$sub['id'] ?>">
+          <input type="hidden" name="assignment_id" value="<?= (int)$selectedAssignment['id'] ?>">
+
+          <div class="modal-header text-white py-3" style="background:#7A1418;">
+            <h5 class="modal-title fw-bold"><i class="bi bi-patch-check-fill me-2 text-warning"></i>Review &amp; Approve Submission</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body p-4 text-start">
+            <div class="p-3 bg-light rounded-3 mb-3 d-flex justify-content-between align-items-center gap-2">
+              <div class="min-w-0">
+                <div class="fw-bold text-dark text-truncate"><?= e($sub['student_name']) ?> (<?= e($sub['student_code'] ?: 'Student') ?>)</div>
+                <div class="small text-muted text-truncate"><?= e($sub['original_filename']) ?></div>
+              </div>
+              <a href="index.php?page=view_submission&amp;id=<?= (int)$sub['id'] ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3 flex-shrink-0">
+                <i class="bi bi-eye me-1"></i> Preview
+              </a>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small text-secondary">Review Action / Status *</label>
+              <select name="status" class="form-select js-review-status" data-marks-wrap="marksWrap<?= (int)$sub['id'] ?>" required>
+                <option value="graded" <?= ($sub['status'] === 'graded' || $sub['status'] === 'submitted') ? 'selected' : '' ?>>Approve &amp; Award Marks (Locks Submission)</option>
+                <option value="approved" <?= ($sub['status'] === 'approved') ? 'selected' : '' ?>>Approve Only — Reviewed (Marks Pending, Locks Submission)</option>
+                <option value="resubmit_required" <?= ($sub['status'] === 'resubmit_required') ? 'selected' : '' ?>>Request Revision (Unlock so Student Can Re-upload)</option>
+              </select>
+            </div>
+
+            <div class="mb-3" id="marksWrap<?= (int)$sub['id'] ?>">
+              <label class="form-label fw-semibold small text-secondary">Award Marks (Max: <?= number_format((float)$selectedAssignment['total_marks'], 0) ?>) <span class="js-marks-req-hint text-danger">*</span></label>
+              <input type="number" step="0.5" min="0" max="<?= e($selectedAssignment['total_marks']) ?>" name="marks" class="form-control js-marks-input" value="<?= e($sub['marks'] ?? '') ?>">
+            </div>
+
+            <div class="mb-0">
+              <label class="form-label fw-semibold small text-secondary">Lecturer Feedback / Corrections</label>
+              <textarea name="feedback" class="form-control" rows="3" placeholder="Praise, corrections, or what the student needs to fix..."><?= e($sub['feedback'] ?? '') ?></textarea>
+            </div>
+          </div>
+
+          <div class="modal-footer bg-light py-2 px-4">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-success btn-sm px-4 rounded-pill fw-bold">Save Review</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <?php endforeach; ?>
+<?php endif; ?>
 
 <script>
   document.querySelectorAll('.js-review-status').forEach(function (sel) {

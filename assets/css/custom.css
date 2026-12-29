@@ -1343,4 +1343,20 @@ html, body {
   color: #ffffff !important;
 }
 
+/* Ensure Bootstrap 5 scrollable modals work cleanly when <form> is .modal-content */
+.modal-dialog-scrollable form.modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.modal-dialog-scrollable form.modal-content > .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 
