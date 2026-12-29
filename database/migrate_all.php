@@ -157,6 +157,15 @@ try {
     QuizManager::ensureSchema();
     echo "[OK] Verified Online Quiz & CBT schema (quizzes, quiz_questions, quiz_attempts, quiz_attempt_answers).\n";
 
+    // 9. Ensure submissions.status ENUM includes 'approved'
+    $subStatusCol = $db->query("SHOW COLUMNS FROM `submissions` LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
+    if ($subStatusCol && stripos((string)($subStatusCol['Type'] ?? ''), "'approved'") === false) {
+        $db->exec("ALTER TABLE `submissions` MODIFY COLUMN `status` ENUM('submitted', 'approved', 'graded', 'resubmit_required') DEFAULT 'submitted'");
+        echo "[FIXED] Expanded `submissions.status` ENUM to include 'approved'.\n";
+    } else {
+        echo "[OK] Verified `submissions.status` ENUM includes 'approved'.\n";
+    }
+
     echo "[COMPLETED] Database is 100% synchronized and healthy!\n";
 } catch (Exception $e) {
     echo "[ERROR] Migration failed: " . $e->getMessage() . "\n";

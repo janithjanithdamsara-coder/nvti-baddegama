@@ -384,16 +384,18 @@ class StudentController {
         $prof = $st->fetch();
         $classId = (int)($prof['class_id'] ?? 1);
 
-        // Fetch assignments with student submission status
+        // Fetch assignments with student submission & reviewer status
         $sql = "
             SELECT a.*, s.subject_name, s.subject_code, u.name as teacher_name,
                    sub.id as submission_id, sub.file_path, sub.original_filename as sub_orig_name,
                    sub.student_comment, sub.submitted_at, sub.is_late, sub.marks, sub.feedback,
+                   sub.graded_at, gu.name as graded_by_name,
                    sub.status as submission_status
             FROM assignments a
             JOIN subjects s ON a.subject_id = s.id
             JOIN users u ON a.teacher_id = u.id
             LEFT JOIN submissions sub ON a.id = sub.assignment_id AND sub.student_id = ?
+            LEFT JOIN users gu ON sub.graded_by = gu.id
             WHERE a.class_id = ?
             ORDER BY a.deadline ASC
         ";
@@ -407,9 +409,9 @@ class StudentController {
 
     public function submitAssignment(): void {
         Csrf::checkOrAbort();
-        $studentId    = Auth::id();
+        $studentId    = (int)Auth::id();
         $assignmentId = (int)($_POST['assignment_id'] ?? 0);
-        $comment      = trim($_POST['student_comment'] ?? '');
+        $comment      = trim((string)($_POST['student_comment'] ?? ''));
 
         if ($assignmentId <= 0) {
             Flash::error("Invalid assignment.");
@@ -417,22 +419,10 @@ class StudentController {
             exit;
         }
 
-        if (empty($_FILES['submission_file']) || $_FILES['submission_file']['error'] === UPLOAD_ERR_NO_FILE) {
-            Flash::error("Please choose a file to submit (PDF, DOCX, ZIP).");
-            header('Location: index.php?page=student_assignments');
-            exit;
-        }
-
-        if (!Csrf::claimSubmission('student_submit_assignment', [$studentId, $assignmentId], 15)) {
-            Flash::info("Your assignment submission is already being processed.");
-            header('Location: index.php?page=student_assignments');
-            exit;
-        }
-
         $db = Database::getConnection();
 
-        // Check assignment deadline
-        $chk = $db->prepare("SELECT deadline, total_marks FROM assignments WHERE id = ?");
+        // Check assignment exists & get deadline
+        $chk = $db->prepare("SELECT id, title, deadline, total_marks FROM assignments WHERE id = ?");
         $chk->execute([$assignmentId]);
         $asg = $chk->fetch();
 
@@ -442,10 +432,45 @@ class StudentController {
             exit;
         }
 
+        // Check existing submission (enforce approval lock)
+        $exStmt = $db->prepare("SELECT id, file_path, original_filename, status FROM submissions WHERE assignment_id = ? AND student_id = ? LIMIT 1");
+        $exStmt->execute([$assignmentId, $studentId]);
+        $existing = $exStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        if ($existing && in_array($existing['status'], ['graded', 'approved'], true)) {
+            Flash::warning("This assignment has already been approved/marked by your lecturer and is locked.");
+            header('Location: index.php?page=student_assignments');
+            exit;
+        }
+
+        $hasNewFile = !empty($_FILES['submission_file']) && ($_FILES['submission_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        if (!$existing && !$hasNewFile) {
+            Flash::error("Please choose a file to submit (PDF, DOCX, ZIP, SQL, TXT, Image).");
+            header('Location: index.php?page=student_assignments');
+            exit;
+        }
+
+        // Remarks-only update on an existing unlocked submission
+        if ($existing && !$hasNewFile) {
+            $db->prepare("UPDATE submissions SET student_comment = ? WHERE id = ? AND student_id = ?")
+               ->execute([$comment, (int)$existing['id'], $studentId]);
+            Auth::logAudit($studentId, 'UPDATE_SUBMISSION_NOTE', "Updated submission remarks for assignment ID {$assignmentId}");
+            Flash::success("Submission notes updated successfully.");
+            header('Location: index.php?page=student_assignments');
+            exit;
+        }
+
+        if (!Csrf::claimSubmission('student_submit_assignment', [$studentId, $assignmentId], 10)) {
+            Flash::info("Your assignment submission is already being processed.");
+            header('Location: index.php?page=student_assignments');
+            exit;
+        }
+
         $isLate = (strtotime($asg['deadline']) < time()) ? 1 : 0;
 
         // Perform file upload
-        $up = Uploader::upload($_FILES['submission_file'], SUBMISSION_UPLOAD_PATH, ['pdf', 'doc', 'docx', 'zip', 'rar', 'txt']);
+        $allowedExts = ['pdf', 'doc', 'docx', 'zip', 'rar', 'txt', 'sql', 'jpg', 'jpeg', 'png', 'webp'];
+        $up = Uploader::upload($_FILES['submission_file'], SUBMISSION_UPLOAD_PATH, $allowedExts);
         if (!$up['success']) {
             Flash::error("Submission failed: " . $up['error']);
             header('Location: index.php?page=student_assignments');
@@ -453,7 +478,9 @@ class StudentController {
         }
 
         try {
-            // Upsert submission (if resubmitting)
+            $oldFile = $existing['file_path'] ?? null;
+
+            // Upsert submission (replacing file resets status to 'submitted' for fresh lecturer review)
             $stmt = $db->prepare("
                 INSERT INTO submissions (assignment_id, student_id, file_path, original_filename, student_comment, submitted_at, is_late, status)
                 VALUES (?, ?, ?, ?, ?, NOW(), ?, 'submitted')
@@ -463,21 +490,76 @@ class StudentController {
                     student_comment = VALUES(student_comment),
                     submitted_at = NOW(),
                     is_late = VALUES(is_late),
+                    marks = NULL,
+                    feedback = NULL,
+                    graded_by = NULL,
+                    graded_at = NULL,
                     status = 'submitted'
             ");
             $stmt->execute([$assignmentId, $studentId, $up['filename'], $up['original_filename'], $comment, $isLate]);
 
-            Auth::logAudit($studentId, 'SUBMIT_ASSIGNMENT', "Submitted assignment ID $assignmentId (" . $up['original_filename'] . ")");
-            
+            // Remove old replaced file to save VPS storage
+            if (!empty($oldFile) && $oldFile !== $up['filename']) {
+                $oldPath = SUBMISSION_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($oldFile);
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+
+            $auditAction = $existing ? 'RESUBMIT_ASSIGNMENT' : 'SUBMIT_ASSIGNMENT';
+            Auth::logAudit($studentId, $auditAction, "Submitted assignment ID $assignmentId (" . $up['original_filename'] . ")");
+
             if ($isLate) {
-                Flash::warning("Assignment submitted successfully, but marked as LATE (submitted after deadline).");
+                Flash::warning(($existing ? "Updated answer uploaded" : "Assignment submitted") . " — marked as LATE (after deadline). Waiting for lecturer review.");
             } else {
-                Flash::success("Assignment submitted successfully! Lecturer has been notified.");
+                Flash::success(($existing ? "Submission updated successfully!" : "Assignment submitted successfully!") . " Waiting for lecturer review &amp; approval.");
             }
         } catch (Exception $e) {
             Flash::error("Error saving submission record: " . $e->getMessage());
         }
 
+        header('Location: index.php?page=student_assignments');
+        exit;
+    }
+
+    public function deleteSubmission(): void {
+        Csrf::checkOrAbort();
+        $studentId = (int)Auth::id();
+        $subId     = (int)($_POST['submission_id'] ?? 0);
+
+        if ($subId <= 0) {
+            Flash::error("Invalid submission.");
+            header('Location: index.php?page=student_assignments');
+            exit;
+        }
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT id, assignment_id, file_path, original_filename, status FROM submissions WHERE id = ? AND student_id = ? LIMIT 1");
+        $stmt->execute([$subId, $studentId]);
+        $sub = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$sub) {
+            Flash::error("Submission not found.");
+            header('Location: index.php?page=student_assignments');
+            exit;
+        }
+
+        if (in_array($sub['status'], ['graded', 'approved'], true)) {
+            Flash::warning("Cannot remove a submission that has already been approved/marked by your lecturer.");
+            header('Location: index.php?page=student_assignments');
+            exit;
+        }
+
+        if (!empty($sub['file_path'])) {
+            $path = SUBMISSION_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($sub['file_path']);
+            if (is_file($path)) {
+                @unlink($path);
+            }
+        }
+
+        $db->prepare("DELETE FROM submissions WHERE id = ? AND student_id = ?")->execute([$subId, $studentId]);
+        Auth::logAudit($studentId, 'DELETE_SUBMISSION', "Deleted submission ID {$subId} for assignment ID {$sub['assignment_id']}");
+        Flash::success("Your submission was removed. You can upload a new answer before the deadline.");
         header('Location: index.php?page=student_assignments');
         exit;
     }

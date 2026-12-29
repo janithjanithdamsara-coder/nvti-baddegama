@@ -374,7 +374,7 @@ class TeacherController {
         $asgStmt = $db->prepare("
             SELECT a.*, s.subject_name, s.subject_code, c.class_name,
                    (SELECT COUNT(*) FROM submissions sub WHERE sub.assignment_id = a.id) as total_submissions,
-                   (SELECT COUNT(*) FROM submissions sub WHERE sub.assignment_id = a.id AND sub.status = 'graded') as graded_count
+                   (SELECT COUNT(*) FROM submissions sub WHERE sub.assignment_id = a.id AND sub.status IN ('graded', 'approved')) as graded_count
             FROM assignments a
             JOIN subjects s ON a.subject_id = s.id
             JOIN classes c ON a.class_id = c.id
@@ -540,20 +540,43 @@ class TeacherController {
 
     public function submissions(): void {
         $db = Database::getConnection();
-        $teacherId = Auth::id();
+        $teacherId = (int)Auth::id();
+        $role = (string)Auth::role();
+        $isAdminOrMaster = in_array($role, ['admin', 'master'], true);
         $assignmentId = (int)($_GET['assignment_id'] ?? 0);
 
-        // Get all assignments for dropdown
-        $allAsgStmt = $db->prepare("
-            SELECT a.id, a.title, s.subject_code, c.class_name
-            FROM assignments a
-            JOIN subjects s ON a.subject_id = s.id
-            JOIN classes c ON a.class_id = c.id
-            WHERE a.teacher_id = ?
-            ORDER BY a.created_at DESC
-        ");
-        $allAsgStmt->execute([$teacherId]);
-        $teacherAssignments = $allAsgStmt->fetchAll();
+        // Self-healing guard for 'approved' status ENUM
+        try {
+            $col = $db->query("SHOW COLUMNS FROM `submissions` LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
+            if ($col && stripos((string)($col['Type'] ?? ''), "'approved'") === false) {
+                $db->exec("ALTER TABLE `submissions` MODIFY COLUMN `status` ENUM('submitted', 'approved', 'graded', 'resubmit_required') DEFAULT 'submitted'");
+            }
+        } catch (Throwable $e) {
+            error_log('submissions.status enum check failed: ' . $e->getMessage());
+        }
+
+        // Get assignments for dropdown (Admin/Master see all; Teacher sees own)
+        if ($isAdminOrMaster) {
+            $allAsgStmt = $db->query("
+                SELECT a.id, a.title, s.subject_code, c.class_name
+                FROM assignments a
+                JOIN subjects s ON a.subject_id = s.id
+                JOIN classes c ON a.class_id = c.id
+                ORDER BY a.created_at DESC
+            ");
+            $teacherAssignments = $allAsgStmt->fetchAll();
+        } else {
+            $allAsgStmt = $db->prepare("
+                SELECT a.id, a.title, s.subject_code, c.class_name
+                FROM assignments a
+                JOIN subjects s ON a.subject_id = s.id
+                JOIN classes c ON a.class_id = c.id
+                WHERE a.teacher_id = ?
+                ORDER BY a.created_at DESC
+            ");
+            $allAsgStmt->execute([$teacherId]);
+            $teacherAssignments = $allAsgStmt->fetchAll();
+        }
 
         // If no assignment selected, default to latest
         if ($assignmentId === 0 && !empty($teacherAssignments)) {
@@ -562,49 +585,99 @@ class TeacherController {
 
         $selectedAssignment = null;
         $submissions = [];
+        $missingStudents = [];
 
         if ($assignmentId > 0) {
-            $curStmt = $db->prepare("SELECT * FROM assignments WHERE id = ? AND teacher_id = ?");
-            $curStmt->execute([$assignmentId, $teacherId]);
+            if ($isAdminOrMaster) {
+                $curStmt = $db->prepare("SELECT * FROM assignments WHERE id = ?");
+                $curStmt->execute([$assignmentId]);
+            } else {
+                $curStmt = $db->prepare("SELECT * FROM assignments WHERE id = ? AND teacher_id = ?");
+                $curStmt->execute([$assignmentId, $teacherId]);
+            }
             $selectedAssignment = $curStmt->fetch();
 
             if ($selectedAssignment) {
                 $subStmt = $db->prepare("
-                    SELECT sub.*, u.name as student_name, u.email as student_email, sp.student_code, sp.phone
+                    SELECT sub.*, u.name as student_name, u.email as student_email,
+                           sp.student_code, sp.phone, gu.name as graded_by_name
                     FROM submissions sub
                     JOIN users u ON sub.student_id = u.id
                     LEFT JOIN student_profiles sp ON u.id = sp.user_id
+                    LEFT JOIN users gu ON sub.graded_by = gu.id
                     WHERE sub.assignment_id = ?
                     ORDER BY sub.submitted_at DESC
                 ");
                 $subStmt->execute([$assignmentId]);
                 $submissions = $subStmt->fetchAll();
+
+                // Active students in batch who have not yet submitted
+                $missStmt = $db->prepare("
+                    SELECT u.id, u.name, u.email, sp.student_code
+                    FROM users u
+                    JOIN student_profiles sp ON u.id = sp.user_id
+                    WHERE u.role = 'student'
+                      AND u.status = 'active'
+                      AND sp.class_id = ?
+                      AND NOT EXISTS (
+                          SELECT 1 FROM submissions s2
+                          WHERE s2.assignment_id = ? AND s2.student_id = u.id
+                      )
+                    ORDER BY u.name ASC
+                ");
+                $missStmt->execute([(int)$selectedAssignment['class_id'], $assignmentId]);
+                $missingStudents = $missStmt->fetchAll();
             }
         }
 
-        $pageTitle = "Review Submissions & Grade";
+        $pageTitle = "Review Submissions, Approve & Grade";
         require_once __DIR__ . '/../Views/teacher/submissions.php';
     }
 
     public function gradeSubmission(): void {
         Csrf::checkOrAbort();
-        $teacherId     = Auth::id();
+        $teacherId     = (int)Auth::id();
+        $role          = (string)Auth::role();
+        $isAdminOrMaster = in_array($role, ['admin', 'master'], true);
         $submissionId  = (int)($_POST['submission_id'] ?? 0);
-        $assignmentId  = (int)($_POST['assignment_id'] ?? 0);
-        $marks         = (float)($_POST['marks'] ?? 0);
-        $feedback      = trim($_POST['feedback'] ?? '');
-        $status        = $_POST['status'] ?? 'graded';
+        $marksRaw      = trim((string)($_POST['marks'] ?? ''));
+        $feedback      = trim((string)($_POST['feedback'] ?? ''));
+        $status        = trim((string)($_POST['status'] ?? 'graded'));
+
+        if (!in_array($status, ['graded', 'approved', 'resubmit_required'], true)) {
+            $status = 'graded';
+        }
 
         $db = Database::getConnection();
 
-        // Validate submission ownership and total marks
-        $stmt = $db->prepare("
-            SELECT sub.id, a.total_marks, a.id as asg_id
-            FROM submissions sub
-            JOIN assignments a ON sub.assignment_id = a.id
-            WHERE sub.id = ? AND a.teacher_id = ?
-        ");
-        $stmt->execute([$submissionId, $teacherId]);
+        // Self-healing guard for 'approved' status ENUM
+        try {
+            $col = $db->query("SHOW COLUMNS FROM `submissions` LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
+            if ($col && stripos((string)($col['Type'] ?? ''), "'approved'") === false) {
+                $db->exec("ALTER TABLE `submissions` MODIFY COLUMN `status` ENUM('submitted', 'approved', 'graded', 'resubmit_required') DEFAULT 'submitted'");
+            }
+        } catch (Throwable $e) {
+            error_log('submissions.status enum check failed: ' . $e->getMessage());
+        }
+
+        // Validate submission ownership (Admin/Master can review any assignment)
+        if ($isAdminOrMaster) {
+            $stmt = $db->prepare("
+                SELECT sub.id, a.total_marks, a.id as asg_id
+                FROM submissions sub
+                JOIN assignments a ON sub.assignment_id = a.id
+                WHERE sub.id = ?
+            ");
+            $stmt->execute([$submissionId]);
+        } else {
+            $stmt = $db->prepare("
+                SELECT sub.id, a.total_marks, a.id as asg_id
+                FROM submissions sub
+                JOIN assignments a ON sub.assignment_id = a.id
+                WHERE sub.id = ? AND a.teacher_id = ?
+            ");
+            $stmt->execute([$submissionId, $teacherId]);
+        }
         $rec = $stmt->fetch();
 
         if (!$rec) {
@@ -613,22 +686,47 @@ class TeacherController {
             exit;
         }
 
-        if ($marks < 0 || $marks > (float)$rec['total_marks']) {
-            Flash::error("Marks must be between 0 and " . $rec['total_marks'] . ".");
-            header('Location: index.php?page=teacher_submissions&assignment_id=' . $rec['asg_id']);
-            exit;
+        $marks = null;
+        if ($status === 'graded') {
+            if ($marksRaw === '' || !is_numeric($marksRaw)) {
+                Flash::error("Please enter awarded marks when selecting 'Approve & Award Marks'.");
+                header('Location: index.php?page=teacher_submissions&assignment_id=' . (int)$rec['asg_id']);
+                exit;
+            }
+            $marks = (float)$marksRaw;
+            if ($marks < 0 || $marks > (float)$rec['total_marks']) {
+                Flash::error("Marks must be between 0 and " . $rec['total_marks'] . ".");
+                header('Location: index.php?page=teacher_submissions&assignment_id=' . (int)$rec['asg_id']);
+                exit;
+            }
+        } elseif ($status === 'approved' && $marksRaw !== '' && is_numeric($marksRaw)) {
+            $marks = (float)$marksRaw;
+            if ($marks < 0 || $marks > (float)$rec['total_marks']) {
+                Flash::error("Marks must be between 0 and " . $rec['total_marks'] . ".");
+                header('Location: index.php?page=teacher_submissions&assignment_id=' . (int)$rec['asg_id']);
+                exit;
+            }
         }
 
         $upStmt = $db->prepare("
-            UPDATE submissions 
+            UPDATE submissions
             SET marks = ?, feedback = ?, graded_by = ?, graded_at = NOW(), status = ?
             WHERE id = ?
         ");
-        $upStmt->execute([$marks, $feedback, $teacherId, $status, $submissionId]);
+        $upStmt->execute([$marks, $feedback !== '' ? $feedback : null, $teacherId, $status, $submissionId]);
 
-        Auth::logAudit($teacherId, 'GRADE_SUBMISSION', "Graded submission ID $submissionId: $marks marks");
-        Flash::success("Student submission graded successfully with $marks marks!");
-        header('Location: index.php?page=teacher_submissions&assignment_id=' . $rec['asg_id']);
+        if ($status === 'graded') {
+            Auth::logAudit($teacherId, 'GRADE_SUBMISSION', "Approved & graded submission ID $submissionId: $marks marks");
+            Flash::success("Submission approved &amp; marked with <strong>{$marks} / " . number_format((float)$rec['total_marks'], 0) . "</strong> marks!");
+        } elseif ($status === 'approved') {
+            Auth::logAudit($teacherId, 'APPROVE_SUBMISSION', "Approved submission ID $submissionId (marks pending)");
+            Flash::success("Submission marked as <strong>Approved (Reviewed)</strong>.");
+        } else {
+            Auth::logAudit($teacherId, 'REQUEST_REVISION', "Requested revision for submission ID $submissionId");
+            Flash::warning("Revision requested from student. They can now re-upload a corrected answer.");
+        }
+
+        header('Location: index.php?page=teacher_submissions&assignment_id=' . (int)$rec['asg_id']);
         exit;
     }
 

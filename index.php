@@ -529,6 +529,9 @@ switch ($page) {
     case 'student_submit_assignment':
         (new StudentController())->submitAssignment();
         break;
+    case 'student_delete_submission':
+        (new StudentController())->deleteSubmission();
+        break;
     case 'student_timetable':
         (new StudentController())->timetable();
         break;
@@ -848,6 +851,26 @@ switch ($page) {
             }
             $filePath = PROJECT_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($row['doc_filename']);
             $fileName = $row['doc_original_name'] ?: basename($filePath);
+        } elseif ($kind === 'assignment_ref') {
+            $stmt = $db->prepare("SELECT reference_file, title FROM assignments WHERE id = ?");
+            $stmt->execute([$id]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row || empty($row['reference_file'])) {
+                http_response_code(404);
+                die("File not found.");
+            }
+            $filePath = ASSIGNMENT_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($row['reference_file']);
+            $fileName = basename($filePath);
+        } elseif ($kind === 'submission') {
+            $stmt = $db->prepare("SELECT file_path, original_filename FROM submissions WHERE id = ?");
+            $stmt->execute([$id]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row || empty($row['file_path'])) {
+                http_response_code(404);
+                die("File not found.");
+            }
+            $filePath = SUBMISSION_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($row['file_path']);
+            $fileName = $row['original_filename'] ?: basename($filePath);
         } else {
             $stmt = $db->prepare("SELECT file_path, original_filename FROM exam_papers WHERE id = ?");
             $stmt->execute([$id]);
@@ -949,13 +972,62 @@ switch ($page) {
         Uploader::streamInlineView($filePath, $fileName);
         break;
 
+    case 'download_assignment_file':
+    case 'view_assignment_file':
+        Auth::requireLogin();
+        $asgId = (int)($_GET['id'] ?? 0);
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT id, title, class_id, reference_file FROM assignments WHERE id = ? LIMIT 1");
+        $stmt->execute([$asgId]);
+        $asg = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$asg || empty($asg['reference_file'])) {
+            http_response_code(404);
+            die("Assignment brief file not found.");
+        }
+
+        $currentRole = Auth::role();
+        $currentId   = (int)Auth::id();
+        $allowed = in_array($currentRole, ['master', 'admin', 'teacher'], true);
+        if (!$allowed && $currentRole === 'student') {
+            $enr = $db->prepare("SELECT class_id FROM student_profiles WHERE user_id = ? LIMIT 1");
+            $enr->execute([$currentId]);
+            $stuClassId = (int)($enr->fetchColumn() ?: 0);
+            $allowed = ($stuClassId > 0 && $stuClassId === (int)$asg['class_id']);
+        }
+        if (!$allowed) {
+            http_response_code(403);
+            die("Unauthorized access to this assignment brief.");
+        }
+
+        $filePath = ASSIGNMENT_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($asg['reference_file']);
+        $fileName = basename($filePath);
+        if ($page === 'download_assignment_file') {
+            Uploader::streamDownload($filePath, $fileName);
+        } else {
+            $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+            if (empty($_GET['raw']) && (PreviewToken::isOfficeExt($ext) || PreviewToken::isTextExt($ext))) {
+                PreviewToken::renderStandaloneViewer(
+                    $asg['title'] . ' — Assignment Brief',
+                    'assignment_ref',
+                    $asgId,
+                    $filePath,
+                    $fileName,
+                    'index.php?page=download_assignment_file&id=' . $asgId
+                );
+            }
+            Uploader::streamInlineView($filePath, $fileName);
+        }
+        break;
+
     case 'download_submission':
+    case 'view_submission':
         Auth::requireLogin();
         $subId = (int)($_GET['id'] ?? 0);
         $db = Database::getConnection();
 
         $stmt = $db->prepare("
-            SELECT sub.*, a.teacher_id
+            SELECT sub.*, a.teacher_id, a.title AS assignment_title
             FROM submissions sub
             JOIN assignments a ON sub.assignment_id = a.id
             WHERE sub.id = ?
@@ -968,21 +1040,36 @@ switch ($page) {
             die("Submitted coursework file not found.");
         }
 
-        // Permission check: Admin, or Assigned Teacher, or Submitting Student
+        // Permission check: Master, Admin, Assigned Teacher, or Submitting Student
         $currentRole = Auth::role();
-        $currentId   = Auth::id();
-        $isOwnerStudent = ($currentRole === 'student' && $sub['student_id'] == $currentId);
-        $isTeacherAssigned = ($currentRole === 'teacher' && $sub['teacher_id'] == $currentId);
-        $isAdmin = ($currentRole === 'admin');
+        $currentId   = (int)Auth::id();
+        $isOwnerStudent = ($currentRole === 'student' && (int)$sub['student_id'] === $currentId);
+        $isTeacherAssigned = ($currentRole === 'teacher' && (int)$sub['teacher_id'] === $currentId);
+        $isAdmin = in_array($currentRole, ['master', 'admin'], true);
 
         if (!$isAdmin && !$isTeacherAssigned && !$isOwnerStudent) {
             http_response_code(403);
             die("Unauthorized access to this student submission.");
         }
 
-        $filePath = SUBMISSION_UPLOAD_PATH . DIRECTORY_SEPARATOR . $sub['file_path'];
+        $filePath = SUBMISSION_UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($sub['file_path']);
         $fileName = $sub['original_filename'] ?: basename($filePath);
-        Uploader::streamDownload($filePath, $fileName);
+        if ($page === 'download_submission') {
+            Uploader::streamDownload($filePath, $fileName);
+        } else {
+            $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+            if (empty($_GET['raw']) && (PreviewToken::isOfficeExt($ext) || PreviewToken::isTextExt($ext))) {
+                PreviewToken::renderStandaloneViewer(
+                    ($sub['assignment_title'] ?? 'Assignment') . ' — ' . $fileName,
+                    'submission',
+                    $subId,
+                    $filePath,
+                    $fileName,
+                    'index.php?page=download_submission&id=' . $subId
+                );
+            }
+            Uploader::streamInlineView($filePath, $fileName);
+        }
         break;
 
     case 'download_project_file':

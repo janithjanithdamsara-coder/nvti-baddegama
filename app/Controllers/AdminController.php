@@ -2674,7 +2674,8 @@ class AdminController {
 
         $sql = "
             SELECT a.*, COALESCE(cu.name, u.name) as teacher_name, s.subject_name, s.subject_code, cl.class_name,
-                   (SELECT COUNT(*) FROM submissions sub WHERE sub.assignment_id = a.id) as submission_count
+                   (SELECT COUNT(*) FROM submissions sub WHERE sub.assignment_id = a.id) as submission_count,
+                   (SELECT COUNT(*) FROM submissions sub WHERE sub.assignment_id = a.id AND sub.status IN ('graded', 'approved')) as approved_count
             FROM assignments a
             JOIN users u ON a.teacher_id = u.id
             LEFT JOIN users cu ON a.created_by = cu.id

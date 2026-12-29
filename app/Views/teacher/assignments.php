@@ -54,6 +54,13 @@ require_once __DIR__ . '/../layouts/navbar.php';
                     <td>
                       <div class="fw-bold text-dark"><?= e($a['title']) ?></div>
                       <small class="text-muted"><?= e($a['subject_name']) ?> (<?= e($a['class_name']) ?>)</small>
+                      <?php if (!empty($a['reference_file'])): ?>
+                        <div class="mt-1">
+                          <a href="index.php?page=view_assignment_file&amp;id=<?= (int)$a['id'] ?>" target="_blank" rel="noopener" class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none">
+                            <i class="bi bi-paperclip me-1"></i>View Brief
+                          </a>
+                        </div>
+                      <?php endif; ?>
                     </td>
                     <td>
                       <span class="small fw-semibold <?= $isPast ? 'text-danger' : 'text-dark' ?>">
@@ -67,7 +74,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
                       <span class="badge bg-primary px-2.5 py-1.5"><?= (int)$a['total_submissions'] ?> Submissions</span>
                     </td>
                     <td>
-                      <span class="badge bg-success-subtle text-success"><?= (int)$a['graded_count'] ?> Graded</span>
+                      <span class="badge bg-success-subtle text-success"><?= (int)$a['graded_count'] ?> Approved</span>
                     </td>
                     <td>
                       <?php if ($isPast): ?>

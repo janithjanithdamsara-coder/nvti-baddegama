@@ -73,6 +73,13 @@ $defaultDeadline = date('Y-m-d\T23:59', strtotime('+7 days'));
                     <td>
                       <div class="fw-bold text-dark"><?= e($a['title']) ?></div>
                       <small class="text-muted"><?= e(mb_strimwidth((string)$a['instructions'], 0, 70, '...')) ?></small>
+                      <?php if (!empty($a['reference_file'])): ?>
+                        <div class="mt-1">
+                          <a href="index.php?page=view_assignment_file&amp;id=<?= (int)$a['id'] ?>" target="_blank" rel="noopener" class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none">
+                            <i class="bi bi-paperclip me-1"></i>View Brief
+                          </a>
+                        </div>
+                      <?php endif; ?>
                     </td>
                     <td>
                       <div class="small fw-semibold text-dark"><?= e($a['subject_code'] ?? '') ?> <?= e($a['subject_name']) ?></div>
@@ -91,6 +98,9 @@ $defaultDeadline = date('Y-m-d\T23:59', strtotime('+7 days'));
                     </td>
                     <td>
                       <span class="badge bg-primary px-2.5 py-1.5"><?= (int)$a['submission_count'] ?> Submitted</span>
+                      <?php if (!empty($a['approved_count'])): ?>
+                        <div class="mt-1"><span class="badge bg-success-subtle text-success border border-success-subtle"><?= (int)$a['approved_count'] ?> Approved</span></div>
+                      <?php endif; ?>
                     </td>
                     <td>
                       <?php if ($isPast): ?>
@@ -100,6 +110,9 @@ $defaultDeadline = date('Y-m-d\T23:59', strtotime('+7 days'));
                       <?php endif; ?>
                     </td>
                     <td class="text-end text-nowrap">
+                      <a href="index.php?page=teacher_submissions&amp;assignment_id=<?= (int)$a['id'] ?>" class="btn btn-sm btn-danger fw-semibold rounded-pill px-2.5 me-1" style="background:#7A1418;border-color:#7A1418;">
+                        <i class="bi bi-check2-square me-1"></i> Review &amp; Approve (<?= (int)$a['submission_count'] ?>)
+                      </a>
                       <button type="button"
                               class="btn btn-sm btn-outline-warning text-dark fw-semibold rounded-pill px-2.5 me-1"
                               onclick="openExtendDeadlineModal('adminDeadlineModal', <?= (int)$a['id'] ?>, '<?= e(addslashes($a['title'])) ?>', '<?= date('Y-m-d\TH:i', strtotime($a['deadline'])) ?>')">
