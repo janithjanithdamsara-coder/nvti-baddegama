@@ -7,11 +7,12 @@ require_once __DIR__ . '/../../Helpers/Auth.php';
 require_once __DIR__ . '/../../Helpers/Sanitizer.php';
 require_once __DIR__ . '/../../Helpers/Csrf.php';
 require_once __DIR__ . '/../../Helpers/Flash.php';
+require_once __DIR__ . '/../../Helpers/MasterManager.php';
 
 $pageTitle = $pageTitle ?? APP_NAME;
 $currentPageName = $_GET['page'] ?? 'home';
 $isPublicPage = in_array($currentPageName, ['home', 'login', 'register', 'activate', 'forgot_password']);
-$isStudentPortal = Auth::check() && Auth::role() === 'student' && !$isPublicPage;
+$isStudentPortal = Auth::check() && Auth::role() === 'student' && !$isPublicPage && MasterManager::isEnabled('allow_student_chat', true);
 $bodyClass = (Auth::check() && !$isPublicPage) ? 'portal-body' : '';
 if ($isStudentPortal && $currentPageName !== 'student_chat') {
     $bodyClass .= ' has-student-chat';

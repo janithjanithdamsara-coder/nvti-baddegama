@@ -10,6 +10,8 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../Helpers/Auth.php';
 require_once __DIR__ . '/../Helpers/AdminAccess.php';
 require_once __DIR__ . '/../Helpers/MasterManager.php';
+require_once __DIR__ . '/../Helpers/ChatManager.php';
+require_once __DIR__ . '/../Helpers/Uploader.php';
 require_once __DIR__ . '/../Helpers/Csrf.php';
 require_once __DIR__ . '/../Helpers/Flash.php';
 require_once __DIR__ . '/../Helpers/Sanitizer.php';
@@ -401,6 +403,9 @@ class MasterController {
             'allow_monitor_attendance',
             'allow_student_docs',
             'allow_project_edits',
+            'allow_student_chat',
+            'allow_chat_uploads',
+            'allow_chat_dm',
             'global_banner_enabled',
         ];
 
@@ -441,6 +446,9 @@ class MasterController {
             'allow_monitor_attendance',
             'allow_student_docs',
             'allow_project_edits',
+            'allow_student_chat',
+            'allow_chat_uploads',
+            'allow_chat_dm',
             'global_banner_enabled',
         ];
 
@@ -733,5 +741,169 @@ class MasterController {
         }
         header("Location: index.php?page=master_security");
         exit;
+    }
+
+    /**
+     * Master-Only Student Chat Control Center
+     */
+    public function chatControl(): void {
+        ChatManager::ensureSchema();
+        $settings = MasterManager::getAllSettings(true);
+        $stats = ChatManager::getMasterOverviewStats();
+
+        $typeFilter = trim((string)($_GET['type'] ?? 'all'));
+        if (!in_array($typeFilter, ['all', 'batch', 'subject', 'direct'], true)) {
+            $typeFilter = 'all';
+        }
+        $roomSearch = trim((string)($_GET['room_search'] ?? ''));
+        $msgSearch = trim((string)($_GET['msg_search'] ?? ''));
+
+        $rooms = ChatManager::getMasterRooms($typeFilter, $roomSearch);
+        $selectedRoomId = (int)($_GET['room'] ?? 0);
+        if ($selectedRoomId === 0 && !empty($rooms)) {
+            $selectedRoomId = (int)$rooms[0]['id'];
+        }
+
+        $roomDetail = $selectedRoomId > 0
+            ? ChatManager::getMasterRoomMessages($selectedRoomId, 120, $msgSearch)
+            : null;
+        if ($roomDetail === null) {
+            $selectedRoomId = 0;
+        }
+
+        $mutedList = ChatManager::getMasterMutedList();
+        $activeStudents = ChatManager::getMasterActiveStudents();
+
+        $pageTitle = "Student Chat Control Center";
+        require_once __DIR__ . '/../Views/master/chat.php';
+    }
+
+    /**
+     * Save Student Chat policy switches (Master only)
+     */
+    public function saveChatSwitches(): void {
+        Csrf::checkOrAbort();
+        $updates = [
+            'allow_student_chat' => !empty($_POST['allow_student_chat']) ? '1' : '0',
+            'allow_chat_uploads' => !empty($_POST['allow_chat_uploads']) ? '1' : '0',
+            'allow_chat_dm'      => !empty($_POST['allow_chat_dm']) ? '1' : '0',
+        ];
+        MasterManager::saveSettings($updates, (int)Auth::id());
+        Auth::logAudit(
+            Auth::id(),
+            'MASTER_CHAT_SWITCHES',
+            "Updated Student Chat switches (chat={$updates['allow_student_chat']}, uploads={$updates['allow_chat_uploads']}, dm={$updates['allow_chat_dm']})"
+        );
+        Flash::success("Student Chat policy switches updated successfully.");
+        $qs = $this->buildMasterChatRedirectQuery();
+        header("Location: index.php?page=master_chat{$qs}");
+        exit;
+    }
+
+    /**
+     * Master moderation: delete any student chat message & attached file
+     */
+    public function deleteChatMessage(): void {
+        Csrf::checkOrAbort();
+        $messageId = (int)($_POST['message_id'] ?? 0);
+        $res = ChatManager::masterDeleteMessage($messageId);
+        if ($res['ok']) {
+            Auth::logAudit(Auth::id(), 'MASTER_DELETE_CHAT_MSG', "Deleted chat message #{$messageId} in room #{$res['room_id']}");
+            Flash::success("Message #{$messageId} deleted and any attached file removed.");
+        } else {
+            Flash::error($res['error'] ?? 'Could not delete message.');
+        }
+        $qs = $this->buildMasterChatRedirectQuery();
+        header("Location: index.php?page=master_chat{$qs}");
+        exit;
+    }
+
+    /**
+     * Master moderation: clear all messages & attachments inside a room
+     */
+    public function clearChatRoom(): void {
+        Csrf::checkOrAbort();
+        $roomId = (int)($_POST['room_id'] ?? 0);
+        if ($roomId > 0) {
+            $res = ChatManager::masterClearRoom($roomId);
+            Auth::logAudit(Auth::id(), 'MASTER_CLEAR_CHAT_ROOM', "Cleared room #{$roomId} ({$res['cleared_messages']} messages, {$res['cleared_files']} files)");
+            Flash::success("Cleared <strong>{$res['cleared_messages']}</strong> message(s) and <strong>{$res['cleared_files']}</strong> attached file(s) from the room.");
+        }
+        $qs = $this->buildMasterChatRedirectQuery();
+        header("Location: index.php?page=master_chat{$qs}");
+        exit;
+    }
+
+    /**
+     * Master moderation: mute a student from Student Chat
+     */
+    public function muteChatStudent(): void {
+        Csrf::checkOrAbort();
+        $studentId = (int)($_POST['student_id'] ?? 0);
+        $durationRaw = (int)($_POST['duration_hours'] ?? 0);
+        $durationHours = $durationRaw > 0 ? $durationRaw : null;
+        $reason = trim((string)($_POST['reason'] ?? ''));
+
+        $res = ChatManager::muteStudent($studentId, (int)Auth::id(), $reason, $durationHours);
+        if ($res['ok']) {
+            $durText = $res['muted_until'] ? ('until ' . date('M j, Y g:i A', strtotime($res['muted_until']))) : 'until unmuted';
+            Auth::logAudit(Auth::id(), 'MASTER_MUTE_STUDENT', "Muted student #{$studentId} ({$res['student_name']}) {$durText}. Reason: {$reason}");
+            Flash::success("Muted <strong>" . htmlspecialchars($res['student_name']) . "</strong> {$durText}.");
+        } else {
+            Flash::error($res['error'] ?? 'Could not mute student.');
+        }
+        $qs = $this->buildMasterChatRedirectQuery();
+        header("Location: index.php?page=master_chat{$qs}");
+        exit;
+    }
+
+    /**
+     * Master moderation: unmute a student
+     */
+    public function unmuteChatStudent(): void {
+        Csrf::checkOrAbort();
+        $studentId = (int)($_POST['student_id'] ?? 0);
+        if ($studentId > 0) {
+            $res = ChatManager::unmuteStudent($studentId);
+            Auth::logAudit(Auth::id(), 'MASTER_UNMUTE_STUDENT', "Unmuted student #{$studentId} ({$res['student_name']})");
+            Flash::success("Unmuted <strong>" . htmlspecialchars($res['student_name']) . "</strong>.");
+        }
+        $qs = $this->buildMasterChatRedirectQuery();
+        header("Location: index.php?page=master_chat{$qs}");
+        exit;
+    }
+
+    /**
+     * Stream any chat attachment securely for Master inspection/download
+     */
+    public function serveChatFile(bool $inline = false): void {
+        $messageId = (int)($_GET['id'] ?? 0);
+        $msg = ChatManager::getMessageForMasterFileAccess($messageId);
+        if (!$msg || empty($msg['file_path'])) {
+            http_response_code(404);
+            die('Chat attachment not found.');
+        }
+        $uploadDir = defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat');
+        $filePath = $uploadDir . DIRECTORY_SEPARATOR . basename((string)$msg['file_path']);
+        $downloadName = !empty($msg['original_filename']) ? (string)$msg['original_filename'] : basename($filePath);
+
+        if ($inline) {
+            Uploader::streamInlineView($filePath, $downloadName);
+        } else {
+            Uploader::streamDownload($filePath, $downloadName);
+        }
+    }
+
+    private function buildMasterChatRedirectQuery(): string {
+        $parts = [];
+        $room = (int)($_POST['redirect_room'] ?? $_POST['room_id'] ?? 0);
+        $type = trim((string)($_POST['redirect_type'] ?? ''));
+        if ($room > 0) {
+            $parts[] = 'room=' . $room;
+        }
+        if (in_array($type, ['all', 'batch', 'subject', 'direct'], true)) {
+            $parts[] = 'type=' . urlencode($type);
+        }
+        return empty($parts) ? '' : ('&' . implode('&', $parts));
     }
 }

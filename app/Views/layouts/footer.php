@@ -19,9 +19,10 @@
 <!-- Custom App JS (with cache busting) -->
 <script src="assets/js/app.js?v=<?= file_exists(__DIR__ . '/../../../assets/js/app.js') ? filemtime(__DIR__ . '/../../../assets/js/app.js') : time() ?>"></script>
 <?php
+  require_once __DIR__ . '/../../Helpers/MasterManager.php';
   $footerPage = $_GET['page'] ?? 'home';
   $footerIsPublic = in_array($footerPage, ['home', 'login', 'register', 'activate', 'forgot_password']);
-  if (Auth::check() && Auth::role() === 'student' && !$footerIsPublic):
+  if (Auth::check() && Auth::role() === 'student' && !$footerIsPublic && MasterManager::isEnabled('allow_student_chat', true)):
     if ($footerPage !== 'student_chat') {
       require __DIR__ . '/inline_chat_widget.php';
     }

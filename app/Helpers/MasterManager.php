@@ -27,6 +27,9 @@ class MasterManager {
             'allow_monitor_attendance' => '1',
             'allow_student_docs'       => '1',
             'allow_project_edits'      => '1',
+            'allow_student_chat'       => '1',
+            'allow_chat_uploads'       => '1',
+            'allow_chat_dm'            => '1',
             'institute_name'           => 'NVTI Baddegama National Diploma',
             'academic_year'            => '2026/2027',
             'attendance_benchmark'     => '80',
@@ -672,6 +675,7 @@ class MasterManager {
             'Assignments'         => ASSIGNMENT_UPLOAD_PATH,
             'Student Docs'        => DOCUMENT_UPLOAD_PATH,
             'Profiles'            => PROFILE_UPLOAD_PATH,
+            'Student Chat'        => defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat'),
             'Recycle Bin'         => UPLOAD_PATH . DIRECTORY_SEPARATOR . '_trash',
             'Website Media'       => BASE_PATH . DIRECTORY_SEPARATOR . 'assets',
         ];
@@ -849,6 +853,7 @@ class MasterManager {
             'assignments' => ['label' => 'Assignment References', 'path' => ASSIGNMENT_UPLOAD_PATH, 'color' => '#d97706'],
             'documents'   => ['label' => 'Student Verification Docs', 'path' => DOCUMENT_UPLOAD_PATH, 'color' => '#7c3aed'],
             'profiles'    => ['label' => 'Profile Pictures', 'path' => PROFILE_UPLOAD_PATH, 'color' => '#0891b2'],
+            'chat'        => ['label' => 'Student Chat Attachments', 'path' => defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat'), 'color' => '#db2777'],
             '_trash'      => ['label' => 'Recycle Bin Backup Files', 'path' => UPLOAD_PATH . DIRECTORY_SEPARATOR . '_trash', 'color' => '#64748b'],
         ];
 
@@ -906,6 +911,7 @@ class MasterManager {
         $subRefs  = $collectReferenced("SELECT file_path FROM submissions WHERE file_path IS NOT NULL");
         $docRefs  = $collectReferenced("SELECT file_path FROM student_documents WHERE file_path IS NOT NULL");
         $asgRefs  = $collectReferenced("SELECT reference_file FROM assignments WHERE reference_file IS NOT NULL");
+        $chatRefs = $collectReferenced("SELECT file_path FROM chat_messages WHERE file_path IS NOT NULL AND is_deleted = 0");
 
         $scanMap = [
             'materials'   => ['path' => MATERIAL_UPLOAD_PATH, 'refs' => $matRefs],
@@ -913,6 +919,7 @@ class MasterManager {
             'submissions' => ['path' => SUBMISSION_UPLOAD_PATH, 'refs' => $subRefs],
             'documents'   => ['path' => DOCUMENT_UPLOAD_PATH, 'refs' => $docRefs],
             'assignments' => ['path' => ASSIGNMENT_UPLOAD_PATH, 'refs' => $asgRefs],
+            'chat'        => ['path' => defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat'), 'refs' => $chatRefs],
         ];
 
         foreach ($scanMap as $folderKey => $cfg) {

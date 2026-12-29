@@ -77,6 +77,10 @@ $roleBadgeText = match ($role) {
         <i data-lucide="shield-alert" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Security &amp; Firewall</span>
       </a>
+      <a href="index.php?page=master_chat" class="sidebar-link <?= $currentRoute === 'master_chat' ? 'active' : '' ?>" title="Student Chat Control">
+        <i data-lucide="message-circle" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Student Chat Control</span>
+      </a>
 
       <div class="sidebar-heading mt-2">Quick Portal Oversight</div>
       <a href="index.php?page=admin_dashboard" class="sidebar-link <?= $currentRoute === 'admin_dashboard' ? 'active' : '' ?>" title="Admin Portal">
@@ -203,11 +207,16 @@ $roleBadgeText = match ($role) {
         <i data-lucide="layout-dashboard" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Student Dashboard</span>
       </a>
+      <?php
+        require_once __DIR__ . '/../../Helpers/MasterManager.php';
+        if (MasterManager::isEnabled('allow_student_chat', true)):
+      ?>
       <a href="index.php?page=student_chat" class="sidebar-link <?= $currentRoute === 'student_chat' ? 'active' : '' ?>" title="Student Chat & Study Lounge">
         <i data-lucide="message-circle" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Student Chat</span>
         <span id="sidebarChatUnreadBadge" class="badge rounded-pill ms-auto d-none" style="font-size: 0.68rem; background-color: #7A1418; color: #ffffff;">0</span>
       </a>
+      <?php endif; ?>
       <a href="index.php?page=student_documents" class="sidebar-link <?= $currentRoute === 'student_documents' ? 'active' : '' ?>" title="My Documents & Certificates">
         <i data-lucide="award" class="sidebar-icon"></i>
         <span class="sidebar-link-text">My Documents &amp; Certificates</span>

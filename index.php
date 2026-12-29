@@ -221,6 +221,30 @@ switch ($page) {
     case 'master_unblock_ip':
         (new MasterController())->unblockIp();
         break;
+    case 'master_chat':
+        (new MasterController())->chatControl();
+        break;
+    case 'master_chat_save_switches':
+        (new MasterController())->saveChatSwitches();
+        break;
+    case 'master_chat_delete_message':
+        (new MasterController())->deleteChatMessage();
+        break;
+    case 'master_chat_clear_room':
+        (new MasterController())->clearChatRoom();
+        break;
+    case 'master_chat_mute_student':
+        (new MasterController())->muteChatStudent();
+        break;
+    case 'master_chat_unmute_student':
+        (new MasterController())->unmuteChatStudent();
+        break;
+    case 'master_chat_file_view':
+        (new MasterController())->serveChatFile(true);
+        break;
+    case 'master_chat_file_download':
+        (new MasterController())->serveChatFile(false);
+        break;
 
     // ---------------- ADMIN ROUTES ----------------
     case 'admin_dashboard':

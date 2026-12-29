@@ -48,6 +48,9 @@ require_once __DIR__ . '/../layouts/navbar.php';
                     'allow_monitor_attendance' => ['Allow Class Monitor Batch Attendance', 'Pause monitor attendance marking if needed.'],
                     'allow_student_docs'       => ['Allow Student Verification Document Uploads', 'Lock/unlock student certificate uploads.'],
                     'allow_project_edits'      => ['Allow Final Project Uploads &amp; Edits', 'Lock project edits during TVEC Final Viva if needed.'],
+                    'allow_student_chat'       => ['Allow Student Chat &amp; Study Lounge', 'Master-only switch to turn Student Chat on/off across the entire portal.'],
+                    'allow_chat_uploads'       => ['Allow File &amp; Image Sharing in Chat', 'Disable to allow text and code messages only in Student Chat.'],
+                    'allow_chat_dm'            => ['Allow Private 1-on-1 Student DMs', 'Disable to restrict Student Chat to Batch and Subject rooms only.'],
                   ];
                 ?>
                 <?php foreach ($flags as $fk => [$flabel, $fdesc]): ?>

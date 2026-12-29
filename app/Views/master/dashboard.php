@@ -49,6 +49,9 @@ $isMaint = ($settings['maintenance_mode'] ?? '0') === '1';
               <a href="index.php?page=master_permissions" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-semibold">
                 <i class="bi bi-sliders me-1"></i> Permissions
               </a>
+              <a href="index.php?page=master_chat" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-semibold">
+                <i class="bi bi-chat-dots-fill me-1"></i> Student Chat Control
+              </a>
               <a href="index.php?page=master_backup_db" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold text-dark">
                 <i class="bi bi-download me-1"></i> 1-Click SQL Backup
               </a>
@@ -128,6 +131,7 @@ $isMaint = ($settings['maintenance_mode'] ?? '0') === '1';
                   'allow_monitor_attendance' => ['label' => 'Monitor Batch Attendance Marking', 'icon' => 'bi-calendar2-check-fill', 'dangerOn' => false],
                   'allow_student_docs'       => ['label' => 'Student Document Uploads', 'icon' => 'bi-file-earmark-check-fill', 'dangerOn' => false],
                   'allow_project_edits'      => ['label' => 'Final Project Uploads & Edits', 'icon' => 'bi-layers-fill', 'dangerOn' => false],
+                  'allow_student_chat'       => ['label' => 'Student Chat & Study Lounge', 'icon' => 'bi-chat-dots-fill', 'dangerOn' => false],
                   'global_banner_enabled'    => ['label' => 'Global Portal Broadcast Banner', 'icon' => 'bi-megaphone-fill', 'dangerOn' => false],
                 ];
               ?>

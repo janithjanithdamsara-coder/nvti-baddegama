@@ -9,6 +9,7 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../Helpers/Auth.php';
 require_once __DIR__ . '/../Helpers/Csrf.php';
+require_once __DIR__ . '/../Helpers/Flash.php';
 require_once __DIR__ . '/../Helpers/Uploader.php';
 require_once __DIR__ . '/../Helpers/ChatManager.php';
 
@@ -16,12 +17,20 @@ class ChatController {
 
     private function requireStudentPage(): int {
         Auth::requireRole('student');
+        if (!ChatManager::isChatEnabled()) {
+            Flash::warning("Student Chat & Study Lounge is currently disabled by the Master Controller.");
+            header("Location: index.php?page=student_dashboard");
+            exit;
+        }
         return (int)Auth::id();
     }
 
     private function requireStudentApi(bool $releaseSession = false): int {
         if (!Auth::check() || Auth::role() !== 'student') {
             $this->json(['ok' => false, 'error' => 'Student access only.'], 403);
+        }
+        if (!ChatManager::isChatEnabled()) {
+            $this->json(['ok' => false, 'error' => 'Student Chat is currently disabled by the Master Controller.'], 403);
         }
         $studentId = (int)Auth::id();
         if ($releaseSession && session_status() === PHP_SESSION_ACTIVE) {
@@ -79,10 +88,13 @@ class ChatController {
                 'name'  => Auth::name(),
                 'image' => Auth::user()['image'] ?? null,
             ],
-            'rooms'        => $rooms,
-            'total_unread' => $totalUnread,
-            'reactions'    => ChatManager::ALLOWED_REACTIONS,
-            'code_langs'   => ChatManager::ALLOWED_CODE_LANGS,
+            'rooms'           => $rooms,
+            'total_unread'    => $totalUnread,
+            'reactions'       => ChatManager::ALLOWED_REACTIONS,
+            'code_langs'      => ChatManager::ALLOWED_CODE_LANGS,
+            'uploads_enabled' => ChatManager::areUploadsEnabled(),
+            'dm_enabled'      => ChatManager::areDmsEnabled(),
+            'mute'            => ChatManager::getActiveMute($studentId),
         ]);
     }
 

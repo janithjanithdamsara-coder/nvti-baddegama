@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/AttendanceManager.php';
 require_once __DIR__ . '/Uploader.php';
+require_once __DIR__ . '/MasterManager.php';
 
 class ChatManager {
 
@@ -106,6 +107,62 @@ class ChatManager {
             INDEX `idx_chat_presence_seen` (`last_seen_at`),
             FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+
+        $db->exec("CREATE TABLE IF NOT EXISTS `chat_mutes` (
+            `user_id` INT PRIMARY KEY,
+            `reason` VARCHAR(255) DEFAULT NULL,
+            `muted_by` INT DEFAULT NULL,
+            `muted_until` DATETIME DEFAULT NULL,
+            `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX `idx_chat_mutes_until` (`muted_until`),
+            FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+            FOREIGN KEY (`muted_by`) REFERENCES `users`(`id`) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+    }
+
+    /**
+     * Master-controlled feature flags for Student Chat
+     */
+    public static function isChatEnabled(): bool {
+        return MasterManager::isEnabled('allow_student_chat', true);
+    }
+
+    public static function areUploadsEnabled(): bool {
+        return MasterManager::isEnabled('allow_chat_uploads', true);
+    }
+
+    public static function areDmsEnabled(): bool {
+        return MasterManager::isEnabled('allow_chat_dm', true);
+    }
+
+    /**
+     * Return active mute row for a student, cleaning up expired mutes automatically.
+     */
+    public static function getActiveMute(int $studentId): ?array {
+        if ($studentId <= 0) {
+            return null;
+        }
+        self::ensureSchema();
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT `user_id`, `reason`, `muted_by`, `muted_until`, `created_at` FROM `chat_mutes` WHERE `user_id` = ? LIMIT 1");
+        $stmt->execute([$studentId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+        if (!empty($row['muted_until']) && strtotime((string)$row['muted_until']) <= time()) {
+            $db->prepare("DELETE FROM `chat_mutes` WHERE `user_id` = ?")->execute([$studentId]);
+            return null;
+        }
+        return $row;
+    }
+
+    private static function formatMuteMessage(array $mute): string {
+        $untilText = !empty($mute['muted_until'])
+            ? ('until ' . date('M j, Y g:i A', strtotime((string)$mute['muted_until'])))
+            : 'until unmuted by the Master Controller';
+        $reason = trim((string)($mute['reason'] ?? ''));
+        return 'You are currently muted from Student Chat ' . $untilText . ($reason !== '' ? (". Reason: {$reason}") : '.');
     }
 
     /**
@@ -512,11 +569,25 @@ class ChatManager {
      * Send a new text, code snippet, image, or file message.
      */
     public static function sendMessage(int $roomId, int $studentId, array $input, ?array $uploadedFile = null): array {
+        if (!self::isChatEnabled()) {
+            return ['ok' => false, 'error' => 'Student Chat is currently disabled by the Master Controller.'];
+        }
+        $activeMute = self::getActiveMute($studentId);
+        if ($activeMute) {
+            return ['ok' => false, 'error' => self::formatMuteMessage($activeMute)];
+        }
         if (!self::isMember($roomId, $studentId)) {
             return ['ok' => false, 'error' => 'You are not a member of this chat room.'];
         }
 
         $db = Database::getConnection();
+        $rtStmt = $db->prepare("SELECT `room_type` FROM `chat_rooms` WHERE `id` = ? LIMIT 1");
+        $rtStmt->execute([$roomId]);
+        $roomType = (string)($rtStmt->fetchColumn() ?: '');
+        if ($roomType === 'direct' && !self::areDmsEnabled()) {
+            return ['ok' => false, 'error' => 'Private Direct Messages are currently disabled by the Master Controller.'];
+        }
+
         $requestedType = trim((string)($input['message_type'] ?? 'text'));
         $body = trim((string)($input['body'] ?? ''));
         $codeLang = strtolower(trim((string)($input['code_lang'] ?? 'text')));
@@ -542,6 +613,9 @@ class ChatManager {
         $finalCodeLang = null;
 
         if ($hasUpload) {
+            if (!self::areUploadsEnabled()) {
+                return ['ok' => false, 'error' => 'File and image uploads in chat are currently disabled by the Master Controller.'];
+            }
             $uploadDir = defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat');
             $allowedExts = defined('CHAT_ALLOWED_EXTENSIONS') ? CHAT_ALLOWED_EXTENSIONS : ALLOWED_FILE_EXTENSIONS;
             $maxSize = defined('MAX_CHAT_UPLOAD_SIZE') ? MAX_CHAT_UPLOAD_SIZE : (10 * 1024 * 1024);
@@ -690,6 +764,13 @@ class ChatManager {
      * Toggle an emoji reaction on a message.
      */
     public static function toggleReaction(int $messageId, int $studentId, string $emoji): array {
+        if (!self::isChatEnabled()) {
+            return ['ok' => false, 'error' => 'Student Chat is currently disabled by the Master Controller.'];
+        }
+        $activeMute = self::getActiveMute($studentId);
+        if ($activeMute) {
+            return ['ok' => false, 'error' => self::formatMuteMessage($activeMute)];
+        }
         if (!in_array($emoji, self::ALLOWED_REACTIONS, true)) {
             return ['ok' => false, 'error' => 'Unsupported reaction emoji.'];
         }
@@ -794,6 +875,15 @@ class ChatManager {
      * Start or open a 1-on-1 direct chat between two active students.
      */
     public static function startDirectChat(int $studentId, int $peerId): array {
+        if (!self::isChatEnabled()) {
+            return ['ok' => false, 'error' => 'Student Chat is currently disabled by the Master Controller.'];
+        }
+        if (!self::areDmsEnabled()) {
+            return ['ok' => false, 'error' => 'Private Direct Messages are currently disabled by the Master Controller.'];
+        }
+        if (self::getActiveMute($studentId)) {
+            return ['ok' => false, 'error' => 'You are currently muted and cannot start new private chats.'];
+        }
         if ($peerId <= 0 || $peerId === $studentId) {
             return ['ok' => false, 'error' => 'Please select a valid classmate.'];
         }
@@ -1152,5 +1242,438 @@ class ChatManager {
             return 'Yesterday';
         }
         return date('F j, Y', $ts);
+    }
+
+    /* =====================================================================
+       MASTER-ONLY MODERATION, OVERSIGHT & STORAGE CONTROL METHODS
+       ===================================================================== */
+
+    /**
+     * Mute a student from sending messages, reacting, or starting DMs.
+     */
+    public static function muteStudent(int $studentId, int $masterId, string $reason = '', ?int $durationHours = null): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+
+        $st = $db->prepare("SELECT `id`, `name` FROM `users` WHERE `id` = ? AND `role` = 'student' LIMIT 1");
+        $st->execute([$studentId]);
+        $student = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$student) {
+            return ['ok' => false, 'error' => 'Selected student account was not found.'];
+        }
+
+        $reason = mb_substr(trim($reason), 0, 255);
+        $mutedUntil = ($durationHours !== null && $durationHours > 0)
+            ? date('Y-m-d H:i:s', time() + ($durationHours * 3600))
+            : null;
+
+        $stmt = $db->prepare("
+            INSERT INTO `chat_mutes` (`user_id`, `reason`, `muted_by`, `muted_until`, `created_at`)
+            VALUES (?, ?, ?, ?, NOW())
+            ON DUPLICATE KEY UPDATE
+                `reason` = VALUES(`reason`),
+                `muted_by` = VALUES(`muted_by`),
+                `muted_until` = VALUES(`muted_until`),
+                `created_at` = NOW()
+        ");
+        $stmt->execute([$studentId, $reason !== '' ? $reason : null, $masterId, $mutedUntil]);
+
+        return [
+            'ok'           => true,
+            'student_name' => (string)$student['name'],
+            'muted_until'  => $mutedUntil,
+        ];
+    }
+
+    /**
+     * Remove an active mute from a student.
+     */
+    public static function unmuteStudent(int $studentId): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+
+        $st = $db->prepare("SELECT `name` FROM `users` WHERE `id` = ? LIMIT 1");
+        $st->execute([$studentId]);
+        $name = (string)($st->fetchColumn() ?: ('Student #' . $studentId));
+
+        $db->prepare("DELETE FROM `chat_mutes` WHERE `user_id` = ?")->execute([$studentId]);
+
+        return [
+            'ok'           => true,
+            'student_name' => $name,
+        ];
+    }
+
+    /**
+     * Overview metrics for the Master Chat Control Center.
+     */
+    public static function getMasterOverviewStats(): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+        $windowSec = self::ONLINE_WINDOW_SECONDS;
+
+        $db->exec("DELETE FROM `chat_mutes` WHERE `muted_until` IS NOT NULL AND `muted_until` <= NOW()");
+
+        $uploadDir = defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat');
+        $disk = MasterManager::getDirectoryStats($uploadDir);
+
+        return [
+            'total_rooms'      => (int)$db->query("SELECT COUNT(*) FROM `chat_rooms`")->fetchColumn(),
+            'group_rooms'      => (int)$db->query("SELECT COUNT(*) FROM `chat_rooms` WHERE `room_type` IN ('batch', 'subject')")->fetchColumn(),
+            'direct_rooms'     => (int)$db->query("SELECT COUNT(*) FROM `chat_rooms` WHERE `room_type` = 'direct'")->fetchColumn(),
+            'total_messages'   => (int)$db->query("SELECT COUNT(*) FROM `chat_messages` WHERE `is_deleted` = 0")->fetchColumn(),
+            'messages_24h'     => (int)$db->query("SELECT COUNT(*) FROM `chat_messages` WHERE `is_deleted` = 0 AND `created_at` >= DATE_SUB(NOW(), INTERVAL 24 HOUR)")->fetchColumn(),
+            'deleted_messages' => (int)$db->query("SELECT COUNT(*) FROM `chat_messages` WHERE `is_deleted` = 1")->fetchColumn(),
+            'online_students'  => (int)$db->query("SELECT COUNT(*) FROM `chat_presence` WHERE `last_seen_at` >= DATE_SUB(NOW(), INTERVAL {$windowSec} SECOND)")->fetchColumn(),
+            'muted_students'   => (int)$db->query("SELECT COUNT(*) FROM `chat_mutes`")->fetchColumn(),
+            'files_count'      => (int)$disk['files'],
+            'files_bytes'      => (int)$disk['bytes'],
+        ];
+    }
+
+    /**
+     * List all chat rooms (batch, subject, and direct) for Master oversight.
+     */
+    public static function getMasterRooms(string $typeFilter = 'all', string $search = ''): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+
+        $where = '1=1';
+        $params = [];
+        if (in_array($typeFilter, ['batch', 'subject', 'direct'], true)) {
+            $where = 'r.`room_type` = ?';
+            $params[] = $typeFilter;
+        }
+
+        $stmt = $db->prepare("
+            SELECT
+                r.`id`,
+                r.`room_key`,
+                r.`room_type`,
+                r.`name`,
+                r.`description`,
+                r.`updated_at`,
+                (SELECT COUNT(*) FROM `chat_room_members` m WHERE m.`room_id` = r.`id`) AS `member_count`,
+                (SELECT COUNT(*) FROM `chat_messages` cm WHERE cm.`room_id` = r.`id` AND cm.`is_deleted` = 0) AS `message_count`,
+                (SELECT COUNT(*) FROM `chat_messages` cm WHERE cm.`room_id` = r.`id` AND cm.`is_deleted` = 0 AND cm.`file_path` IS NOT NULL) AS `file_count`,
+                (SELECT MAX(cm.`created_at`) FROM `chat_messages` cm WHERE cm.`room_id` = r.`id` AND cm.`is_deleted` = 0) AS `last_message_at`,
+                (SELECT cm.`id` FROM `chat_messages` cm WHERE cm.`room_id` = r.`id` AND cm.`is_deleted` = 0 ORDER BY cm.`id` DESC LIMIT 1) AS `last_msg_id`
+            FROM `chat_rooms` r
+            WHERE {$where}
+            ORDER BY COALESCE(`last_message_at`, r.`updated_at`) DESC, r.`id` DESC
+        ");
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Bulk resolve DM participant names & last message previews
+        $directRoomIds = [];
+        $lastMsgIds = [];
+        foreach ($rows as $row) {
+            if ($row['room_type'] === 'direct') {
+                $directRoomIds[] = (int)$row['id'];
+            }
+            if (!empty($row['last_msg_id'])) {
+                $lastMsgIds[] = (int)$row['last_msg_id'];
+            }
+        }
+
+        $dmNamesMap = [];
+        if (!empty($directRoomIds)) {
+            $ph = implode(',', array_fill(0, count($directRoomIds), '?'));
+            $dmStmt = $db->prepare("
+                SELECT crm.`room_id`, u.`name`
+                FROM `chat_room_members` crm
+                JOIN `users` u ON u.`id` = crm.`user_id`
+                WHERE crm.`room_id` IN ({$ph})
+                ORDER BY crm.`room_id`, u.`name` ASC
+            ");
+            $dmStmt->execute($directRoomIds);
+            foreach ($dmStmt->fetchAll(PDO::FETCH_ASSOC) as $dm) {
+                $dmNamesMap[(int)$dm['room_id']][] = (string)$dm['name'];
+            }
+        }
+
+        $previewMap = [];
+        if (!empty($lastMsgIds)) {
+            $ph = implode(',', array_fill(0, count($lastMsgIds), '?'));
+            $pStmt = $db->prepare("
+                SELECT `id`, `message_type`, `body`, `original_filename`
+                FROM `chat_messages`
+                WHERE `id` IN ({$ph})
+            ");
+            $pStmt->execute($lastMsgIds);
+            foreach ($pStmt->fetchAll(PDO::FETCH_ASSOC) as $pm) {
+                $previewMap[(int)$pm['id']] = self::formatPreviewText(
+                    (string)$pm['message_type'],
+                    (string)($pm['body'] ?? ''),
+                    (string)($pm['original_filename'] ?? ''),
+                    false
+                );
+            }
+        }
+
+        $searchLower = mb_strtolower(trim($search));
+        $result = [];
+        foreach ($rows as $row) {
+            $rid = (int)$row['id'];
+            $displayName = (string)$row['name'];
+            if ($row['room_type'] === 'direct' && !empty($dmNamesMap[$rid])) {
+                $displayName = implode(' ↔ ', $dmNamesMap[$rid]);
+            }
+            $desc = (string)($row['description'] ?? '');
+            if ($searchLower !== '') {
+                $hay = mb_strtolower($displayName . ' ' . $desc);
+                if (!str_contains($hay, $searchLower)) {
+                    continue;
+                }
+            }
+            $lastMsgId = !empty($row['last_msg_id']) ? (int)$row['last_msg_id'] : 0;
+            $result[] = [
+                'id'              => $rid,
+                'room_type'       => (string)$row['room_type'],
+                'display_name'    => $displayName,
+                'description'     => $desc,
+                'member_count'    => (int)$row['member_count'],
+                'message_count'   => (int)$row['message_count'],
+                'file_count'      => (int)$row['file_count'],
+                'last_message_at' => $row['last_message_at'] ? (string)$row['last_message_at'] : null,
+                'last_time_label' => !empty($row['last_message_at']) ? self::formatShortTime((string)$row['last_message_at']) : '',
+                'last_preview'    => $lastMsgId > 0 ? ($previewMap[$lastMsgId] ?? '') : 'No messages yet',
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Fetch room metadata & messages (newest first) for Master moderation.
+     */
+    public static function getMasterRoomMessages(int $roomId, int $limit = 120, string $search = ''): ?array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+        $db->exec("DELETE FROM `chat_mutes` WHERE `muted_until` IS NOT NULL AND `muted_until` <= NOW()");
+
+        $rStmt = $db->prepare("
+            SELECT
+                r.*,
+                (SELECT COUNT(*) FROM `chat_room_members` m WHERE m.`room_id` = r.`id`) AS `member_count`,
+                (SELECT COUNT(*) FROM `chat_messages` cm WHERE cm.`room_id` = r.`id` AND cm.`is_deleted` = 0) AS `message_count`
+            FROM `chat_rooms` r
+            WHERE r.`id` = ?
+            LIMIT 1
+        ");
+        $rStmt->execute([$roomId]);
+        $room = $rStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$room) {
+            return null;
+        }
+
+        $displayName = (string)$room['name'];
+        if ($room['room_type'] === 'direct') {
+            $dmStmt = $db->prepare("
+                SELECT u.`name`
+                FROM `chat_room_members` crm
+                JOIN `users` u ON u.`id` = crm.`user_id`
+                WHERE crm.`room_id` = ?
+                ORDER BY u.`name` ASC
+            ");
+            $dmStmt->execute([$roomId]);
+            $names = $dmStmt->fetchAll(PDO::FETCH_COLUMN);
+            if (!empty($names)) {
+                $displayName = implode(' ↔ ', $names);
+            }
+        }
+        $room['display_name'] = $displayName;
+
+        $limit = max(10, min(300, $limit));
+        $sql = "
+            SELECT
+                cm.*,
+                u.`name` AS `sender_name`,
+                u.`email` AS `sender_email`,
+                sp.`student_code` AS `sender_code`,
+                CASE WHEN m.`user_id` IS NOT NULL THEN 1 ELSE 0 END AS `sender_is_muted`
+            FROM `chat_messages` cm
+            JOIN `users` u ON u.`id` = cm.`sender_id`
+            LEFT JOIN `student_profiles` sp ON sp.`user_id` = cm.`sender_id`
+            LEFT JOIN `chat_mutes` m ON m.`user_id` = cm.`sender_id`
+            WHERE cm.`room_id` = ?
+        ";
+        $params = [$roomId];
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= " AND (cm.`body` LIKE ? OR cm.`original_filename` LIKE ? OR u.`name` LIKE ? OR sp.`student_code` LIKE ?)";
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+        $sql .= " ORDER BY cm.`id` DESC LIMIT {$limit}";
+
+        $mStmt = $db->prepare($sql);
+        $mStmt->execute($params);
+        $messages = $mStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return [
+            'room'     => $room,
+            'messages' => $messages,
+        ];
+    }
+
+    /**
+     * Master moderation delete: soft-deletes any message and removes disk attachment.
+     */
+    public static function masterDeleteMessage(int $messageId): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+
+        $stmt = $db->prepare("SELECT `id`, `room_id`, `sender_id`, `file_path`, `is_deleted` FROM `chat_messages` WHERE `id` = ? LIMIT 1");
+        $stmt->execute([$messageId]);
+        $msg = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$msg) {
+            return ['ok' => false, 'error' => 'Message not found.'];
+        }
+        if ((int)$msg['is_deleted'] === 1) {
+            return ['ok' => true, 'room_id' => (int)$msg['room_id'], 'message_id' => $messageId];
+        }
+
+        if (!empty($msg['file_path'])) {
+            $uploadDir = defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat');
+            $fullPath = $uploadDir . DIRECTORY_SEPARATOR . basename((string)$msg['file_path']);
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        }
+
+        $db->prepare("
+            UPDATE `chat_messages`
+            SET `is_deleted` = 1,
+                `body` = NULL,
+                `code_lang` = NULL,
+                `file_path` = NULL,
+                `original_filename` = NULL,
+                `file_mime` = NULL,
+                `file_size_bytes` = 0
+            WHERE `id` = ?
+        ")->execute([$messageId]);
+        $db->prepare("DELETE FROM `chat_reactions` WHERE `message_id` = ?")->execute([$messageId]);
+
+        return [
+            'ok'         => true,
+            'room_id'    => (int)$msg['room_id'],
+            'message_id' => $messageId,
+        ];
+    }
+
+    /**
+     * Clear all non-deleted messages and attachments inside a chat room.
+     */
+    public static function masterClearRoom(int $roomId): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+
+        $stmt = $db->prepare("SELECT `id`, `file_path` FROM `chat_messages` WHERE `room_id` = ? AND `is_deleted` = 0");
+        $stmt->execute([$roomId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $uploadDir = defined('CHAT_UPLOAD_PATH') ? CHAT_UPLOAD_PATH : (UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat');
+        $filesDeleted = 0;
+        foreach ($rows as $row) {
+            if (!empty($row['file_path'])) {
+                $fullPath = $uploadDir . DIRECTORY_SEPARATOR . basename((string)$row['file_path']);
+                if (is_file($fullPath) && @unlink($fullPath)) {
+                    $filesDeleted++;
+                }
+            }
+        }
+
+        $cleared = count($rows);
+        if ($cleared > 0) {
+            $db->prepare("
+                DELETE cr FROM `chat_reactions` cr
+                JOIN `chat_messages` cm ON cm.`id` = cr.`message_id`
+                WHERE cm.`room_id` = ?
+            ")->execute([$roomId]);
+
+            $db->prepare("
+                UPDATE `chat_messages`
+                SET `is_deleted` = 1,
+                    `body` = NULL,
+                    `code_lang` = NULL,
+                    `file_path` = NULL,
+                    `original_filename` = NULL,
+                    `file_mime` = NULL,
+                    `file_size_bytes` = 0
+                WHERE `room_id` = ? AND `is_deleted` = 0
+            ")->execute([$roomId]);
+        }
+
+        return [
+            'ok'               => true,
+            'cleared_messages' => $cleared,
+            'cleared_files'    => $filesDeleted,
+        ];
+    }
+
+    /**
+     * Return all currently active student mutes for Master Control Center.
+     */
+    public static function getMasterMutedList(): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+        $db->exec("DELETE FROM `chat_mutes` WHERE `muted_until` IS NOT NULL AND `muted_until` <= NOW()");
+
+        return $db->query("
+            SELECT
+                m.`user_id`,
+                m.`reason`,
+                m.`muted_until`,
+                m.`created_at`,
+                u.`name` AS `student_name`,
+                u.`email` AS `student_email`,
+                sp.`student_code`,
+                c.`class_name`,
+                mb.`name` AS `muted_by_name`
+            FROM `chat_mutes` m
+            JOIN `users` u ON u.`id` = m.`user_id`
+            LEFT JOIN `student_profiles` sp ON sp.`user_id` = u.`id`
+            LEFT JOIN `classes` c ON c.`id` = sp.`class_id`
+            LEFT JOIN `users` mb ON mb.`id` = m.`muted_by`
+            ORDER BY m.`created_at` DESC
+        ")->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Active student list for Master Mute dropdown.
+     */
+    public static function getMasterActiveStudents(): array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+        return $db->query("
+            SELECT u.`id`, u.`name`, sp.`student_code`, c.`class_name`
+            FROM `users` u
+            LEFT JOIN `student_profiles` sp ON sp.`user_id` = u.`id`
+            LEFT JOIN `classes` c ON c.`id` = sp.`class_id`
+            WHERE u.`role` = 'student' AND u.`status` = 'active'
+            ORDER BY c.`class_name` ASC, u.`name` ASC
+        ")->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Fetch a chat attachment for Master inspection/download.
+     */
+    public static function getMessageForMasterFileAccess(int $messageId): ?array {
+        self::ensureSchema();
+        $db = Database::getConnection();
+        $stmt = $db->prepare("
+            SELECT * FROM `chat_messages`
+            WHERE `id` = ? AND `is_deleted` = 0 AND `file_path` IS NOT NULL
+            LIMIT 1
+        ");
+        $stmt->execute([$messageId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
     }
 }
