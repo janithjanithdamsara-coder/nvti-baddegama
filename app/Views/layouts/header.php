@@ -43,6 +43,10 @@ if ($isStudentPortal && $currentPageName !== 'student_chat') {
   <!-- Student-Only Hybrid Inline Chat Styles -->
   <link rel="stylesheet" href="assets/css/chat.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/chat.css') ? filemtime(__DIR__ . '/../../../assets/css/chat.css') : time() ?>">
   <?php endif; ?>
+  <?php if (in_array($currentPageName, ['quiz_manage', 'quiz_builder', 'quiz_responses', 'student_quizzes', 'quiz_take', 'quiz_result'], true)): ?>
+  <!-- Online MCQ & CBT Quiz Styles -->
+  <link rel="stylesheet" href="assets/css/quiz.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/quiz.css') ? filemtime(__DIR__ . '/../../../assets/css/quiz.css') : time() ?>">
+  <?php endif; ?>
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
   </style>

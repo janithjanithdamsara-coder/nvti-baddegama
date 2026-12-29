@@ -132,6 +132,7 @@ $isMaint = ($settings['maintenance_mode'] ?? '0') === '1';
                   'allow_student_docs'       => ['label' => 'Student Document Uploads', 'icon' => 'bi-file-earmark-check-fill', 'dangerOn' => false],
                   'allow_project_edits'      => ['label' => 'Final Project Uploads & Edits', 'icon' => 'bi-layers-fill', 'dangerOn' => false],
                   'allow_student_chat'       => ['label' => 'Student Chat & Study Lounge', 'icon' => 'bi-chat-dots-fill', 'dangerOn' => false],
+                  'allow_quizzes'            => ['label' => 'Online MCQ & CBT Quizzes', 'icon' => 'bi-ui-checks-grid', 'dangerOn' => false],
                   'global_banner_enabled'    => ['label' => 'Global Portal Broadcast Banner', 'icon' => 'bi-megaphone-fill', 'dangerOn' => false],
                 ];
               ?>

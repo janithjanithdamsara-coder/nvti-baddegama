@@ -16,6 +16,7 @@ require_once __DIR__ . '/app/Helpers/Uploader.php';
 require_once __DIR__ . '/app/Helpers/Mailer.php';
 require_once __DIR__ . '/app/Helpers/PreviewToken.php';
 require_once __DIR__ . '/app/Helpers/ChatManager.php';
+require_once __DIR__ . '/app/Helpers/QuizManager.php';
 
 require_once __DIR__ . '/app/Controllers/AuthController.php';
 require_once __DIR__ . '/app/Controllers/MasterController.php';
@@ -23,6 +24,7 @@ require_once __DIR__ . '/app/Controllers/AdminController.php';
 require_once __DIR__ . '/app/Controllers/TeacherController.php';
 require_once __DIR__ . '/app/Controllers/StudentController.php';
 require_once __DIR__ . '/app/Controllers/ChatController.php';
+require_once __DIR__ . '/app/Controllers/QuizController.php';
 
 $page = $_GET['page'] ?? 'home';
 
@@ -597,6 +599,74 @@ switch ($page) {
         break;
     case 'chat_file_download':
         (new ChatController())->serveFile(false);
+        break;
+
+    // ---------------- ONLINE MCQ & CBT QUIZ ROUTES ----------------
+    case 'quiz_manage':
+        (new QuizController())->manage();
+        break;
+    case 'quiz_save':
+        (new QuizController())->saveQuiz();
+        break;
+    case 'quiz_builder':
+        (new QuizController())->builder();
+        break;
+    case 'quiz_save_question':
+        (new QuizController())->saveQuestion();
+        break;
+    case 'quiz_delete_question':
+        (new QuizController())->deleteQuestion();
+        break;
+    case 'quiz_import_questions':
+        (new QuizController())->importQuestions();
+        break;
+    case 'quiz_import_bank':
+        (new QuizController())->importFromBank();
+        break;
+    case 'quiz_toggle_status':
+        (new QuizController())->toggleStatus();
+        break;
+    case 'quiz_duplicate':
+        (new QuizController())->duplicate();
+        break;
+    case 'quiz_delete':
+        (new QuizController())->deleteQuiz();
+        break;
+    case 'quiz_responses':
+        (new QuizController())->responses();
+        break;
+    case 'quiz_delete_attempt':
+        (new QuizController())->deleteAttempt();
+        break;
+    case 'quiz_export_csv':
+        (new QuizController())->exportCsv();
+        break;
+    case 'quiz_sample_csv':
+        (new QuizController())->downloadSampleCsv();
+        break;
+    case 'student_quizzes':
+        (new QuizController())->studentList();
+        break;
+    case 'quiz_start':
+        (new QuizController())->start();
+        break;
+    case 'quiz_take':
+        (new QuizController())->take();
+        break;
+    case 'quiz_save_answer':
+        (new QuizController())->saveAnswer();
+        break;
+    case 'quiz_log_violation':
+        (new QuizController())->logViolation();
+        break;
+    case 'quiz_submit':
+        (new QuizController())->submit();
+        break;
+    case 'quiz_result':
+        (new QuizController())->result();
+        break;
+    case 'quiz_image':
+        (new QuizController())->serveImage();
         break;
 
     // ---------------- SECURE DOWNLOAD HANDLERS ----------------

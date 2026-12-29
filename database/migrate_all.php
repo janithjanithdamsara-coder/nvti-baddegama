@@ -152,6 +152,11 @@ try {
     ChatManager::ensureSchema();
     echo "[OK] Verified Student Chat schema (chat_rooms, chat_room_members, chat_messages, chat_reactions, chat_presence, chat_mutes).\n";
 
+    // 8. Ensure Online MCQ & CBT Quiz schema
+    require_once __DIR__ . '/../app/Helpers/QuizManager.php';
+    QuizManager::ensureSchema();
+    echo "[OK] Verified Online Quiz & CBT schema (quizzes, quiz_questions, quiz_attempts, quiz_attempt_answers).\n";
+
     echo "[COMPLETED] Database is 100% synchronized and healthy!\n";
 } catch (Exception $e) {
     echo "[ERROR] Migration failed: " . $e->getMessage() . "\n";

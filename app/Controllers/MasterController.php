@@ -406,6 +406,7 @@ class MasterController {
             'allow_student_chat',
             'allow_chat_uploads',
             'allow_chat_dm',
+            'allow_quizzes',
             'global_banner_enabled',
         ];
 
@@ -449,6 +450,7 @@ class MasterController {
             'allow_student_chat',
             'allow_chat_uploads',
             'allow_chat_dm',
+            'allow_quizzes',
             'global_banner_enabled',
         ];
 

@@ -51,6 +51,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
                     'allow_student_chat'       => ['Allow Student Chat &amp; Study Lounge', 'Master-only switch to turn Student Chat on/off across the entire portal.'],
                     'allow_chat_uploads'       => ['Allow File &amp; Image Sharing in Chat', 'Disable to allow text and code messages only in Student Chat.'],
                     'allow_chat_dm'            => ['Allow Private 1-on-1 Student DMs', 'Disable to restrict Student Chat to Batch and Subject rooms only.'],
+                    'allow_quizzes'            => ['Allow Online MCQ &amp; CBT Quizzes', 'Enable/disable the Online Quiz &amp; CBT Exam portal for students.'],
                   ];
                 ?>
                 <?php foreach ($flags as $fk => [$flabel, $fdesc]): ?>

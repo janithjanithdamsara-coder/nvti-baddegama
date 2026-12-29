@@ -74,6 +74,7 @@ define('PROFILE_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'profiles');
 define('DOCUMENT_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'documents');
 define('PROJECT_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'projects');
 define('CHAT_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat');
+define('QUIZ_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'quizzes');
 
 // Detect Base URL dynamically
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';

@@ -99,6 +99,10 @@ $roleBadgeText = match ($role) {
         <i data-lucide="layers" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Final Projects Tracker</span>
       </a>
+      <a href="index.php?page=quiz_manage" class="sidebar-link <?= in_array($currentRoute, ['quiz_manage', 'quiz_builder', 'quiz_responses']) ? 'active' : '' ?>" title="Quizzes &amp; CBT Exams">
+        <i data-lucide="check-square" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Quizzes &amp; CBT Exams</span>
+      </a>
 
     <!-- ================= ADMIN NAVIGATION ================= -->
     <?php elseif ($role === 'admin'): ?>
@@ -151,6 +155,10 @@ $roleBadgeText = match ($role) {
         <i data-lucide="clipboard-check" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Assignments Overview</span>
       </a>
+      <a href="index.php?page=quiz_manage" class="sidebar-link <?= in_array($currentRoute, ['quiz_manage', 'quiz_builder', 'quiz_responses']) ? 'active' : '' ?>" title="Quizzes &amp; CBT Exams">
+        <i data-lucide="check-square" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Quizzes &amp; CBT Exams</span>
+      </a>
       <a href="index.php?page=admin_projects" class="sidebar-link <?= $currentRoute === 'admin_projects' ? 'active' : '' ?>" title="Final Projects Tracker">
         <i data-lucide="layers" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Final Projects Tracker</span>
@@ -190,6 +198,10 @@ $roleBadgeText = match ($role) {
       <a href="index.php?page=teacher_submissions" class="sidebar-link <?= $currentRoute === 'teacher_submissions' ? 'active' : '' ?>" title="Submissions & Grading">
         <i data-lucide="clipboard-check" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Submissions &amp; Grading</span>
+      </a>
+      <a href="index.php?page=quiz_manage" class="sidebar-link <?= in_array($currentRoute, ['quiz_manage', 'quiz_builder', 'quiz_responses']) ? 'active' : '' ?>" title="Quizzes &amp; CBT Exams">
+        <i data-lucide="check-square" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Quizzes &amp; CBT Exams</span>
       </a>
       <a href="index.php?page=teacher_projects" class="sidebar-link <?= $currentRoute === 'teacher_projects' ? 'active' : '' ?>" title="Final Projects Tracker">
         <i data-lucide="layers" class="sidebar-icon"></i>
@@ -251,6 +263,12 @@ $roleBadgeText = match ($role) {
         <i data-lucide="file-edit" class="sidebar-icon"></i>
         <span class="sidebar-link-text">My Assignments &amp; Marks</span>
       </a>
+      <?php if (MasterManager::isEnabled('allow_quizzes', true)): ?>
+      <a href="index.php?page=student_quizzes" class="sidebar-link <?= in_array($currentRoute, ['student_quizzes', 'quiz_take', 'quiz_result']) ? 'active' : '' ?>" title="Online Quizzes &amp; CBT Exams">
+        <i data-lucide="check-square" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Quizzes &amp; CBT Exams</span>
+      </a>
+      <?php endif; ?>
       <a href="index.php?page=student_projects" class="sidebar-link <?= $currentRoute === 'student_projects' ? 'active' : '' ?>" title="Final Projects">
         <i data-lucide="layers" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Final Projects</span>
