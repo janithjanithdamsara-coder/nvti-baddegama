@@ -27,6 +27,7 @@ $pageDisplayName = match ($currentPage) {
     'master_recycle_bin' => 'Recycle Bin',
     'master_security' => 'Security & IP Firewall',
     'student_batch_attendance' => 'Batch Attendance',
+    'student_chat' => 'Student Chat & Study Lounge',
     'student_materials', 'teacher_materials', 'admin_materials' => 'Learning Materials',
     'student_curriculum', 'student_syllabus' => 'Course Curriculum & Syllabus',
     'student_papers' => 'Past Papers & Model Papers',

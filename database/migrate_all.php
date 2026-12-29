@@ -147,6 +147,11 @@ try {
     MasterManager::ensureSchema();
     echo "[OK] Verified Master Control Center schema (users.role='master', system_settings, role_permissions, system_recycle_bin, blocked_ips).\n";
 
+    // 7. Ensure Student Chat & Study Lounge schema
+    require_once __DIR__ . '/../app/Helpers/ChatManager.php';
+    ChatManager::ensureSchema();
+    echo "[OK] Verified Student Chat schema (chat_rooms, chat_room_members, chat_messages, chat_reactions, chat_presence).\n";
+
     echo "[COMPLETED] Database is 100% synchronized and healthy!\n";
 } catch (Exception $e) {
     echo "[ERROR] Migration failed: " . $e->getMessage() . "\n";

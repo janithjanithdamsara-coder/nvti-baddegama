@@ -9,8 +9,13 @@ require_once __DIR__ . '/../../Helpers/Csrf.php';
 require_once __DIR__ . '/../../Helpers/Flash.php';
 
 $pageTitle = $pageTitle ?? APP_NAME;
-$isPublicPage = in_array($_GET['page'] ?? 'home', ['home', 'login', 'register', 'activate', 'forgot_password']);
+$currentPageName = $_GET['page'] ?? 'home';
+$isPublicPage = in_array($currentPageName, ['home', 'login', 'register', 'activate', 'forgot_password']);
+$isStudentPortal = Auth::check() && Auth::role() === 'student' && !$isPublicPage;
 $bodyClass = (Auth::check() && !$isPublicPage) ? 'portal-body' : '';
+if ($isStudentPortal && $currentPageName !== 'student_chat') {
+    $bodyClass .= ' has-student-chat';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -33,6 +38,10 @@ $bodyClass = (Auth::check() && !$isPublicPage) ? 'portal-body' : '';
   <link rel="stylesheet" href="assets/css/custom.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/custom.css') ? filemtime(__DIR__ . '/../../../assets/css/custom.css') : time() ?>">
   <!-- Footer, Back-to-Top & Public Toast Styles -->
   <link rel="stylesheet" href="assets/css/themes-seasonal.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/themes-seasonal.css') ? filemtime(__DIR__ . '/../../../assets/css/themes-seasonal.css') : time() ?>">
+  <?php if ($isStudentPortal): ?>
+  <!-- Student-Only Hybrid Inline Chat Styles -->
+  <link rel="stylesheet" href="assets/css/chat.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/chat.css') ? filemtime(__DIR__ . '/../../../assets/css/chat.css') : time() ?>">
+  <?php endif; ?>
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
   </style>

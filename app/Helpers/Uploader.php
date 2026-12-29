@@ -22,6 +22,7 @@ class Uploader {
         'jpeg' => ['image/jpeg'],
         'png'  => ['image/png'],
         'webp' => ['image/webp'],
+        'gif'  => ['image/gif'],
         'txt'  => ['text/plain'],
         'sql'  => ['text/plain', 'application/sql', 'text/x-sql', 'application/x-sql', 'text/sql']
     ];

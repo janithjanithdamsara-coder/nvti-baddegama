@@ -18,6 +18,17 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- Custom App JS (with cache busting) -->
 <script src="assets/js/app.js?v=<?= file_exists(__DIR__ . '/../../../assets/js/app.js') ? filemtime(__DIR__ . '/../../../assets/js/app.js') : time() ?>"></script>
+<?php
+  $footerPage = $_GET['page'] ?? 'home';
+  $footerIsPublic = in_array($footerPage, ['home', 'login', 'register', 'activate', 'forgot_password']);
+  if (Auth::check() && Auth::role() === 'student' && !$footerIsPublic):
+    if ($footerPage !== 'student_chat') {
+      require __DIR__ . '/inline_chat_widget.php';
+    }
+?>
+<!-- Student-Only Hybrid Inline Chat JS -->
+<script src="assets/js/chat.js?v=<?= file_exists(__DIR__ . '/../../../assets/js/chat.js') ? filemtime(__DIR__ . '/../../../assets/js/chat.js') : time() ?>"></script>
+<?php endif; ?>
 <?php require __DIR__ . '/seasonal_scripts.php'; ?>
 <script>
   if (typeof lucide !== 'undefined' && lucide.createIcons) {

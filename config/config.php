@@ -73,6 +73,7 @@ define('SUBMISSION_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'submission
 define('PROFILE_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'profiles');
 define('DOCUMENT_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'documents');
 define('PROJECT_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'projects');
+define('CHAT_UPLOAD_PATH', UPLOAD_PATH . DIRECTORY_SEPARATOR . 'chat');
 
 // Detect Base URL dynamically
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
@@ -94,6 +95,8 @@ define('DB_CHARSET', 'utf8mb4');
 define('MAX_UPLOAD_SIZE', 25 * 1024 * 1024); // 25 MB
 define('MAX_PROJECT_ZIP_SIZE', 100 * 1024 * 1024); // 100 MB for Final Project ZIP/RAR archives
 define('ALLOWED_FILE_EXTENSIONS', ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'odp', 'xls', 'xlsx', 'zip', 'rar', 'jpg', 'jpeg', 'png', 'txt', 'sql']);
+define('MAX_CHAT_UPLOAD_SIZE', 10 * 1024 * 1024); // 10 MB for student chat sharing
+define('CHAT_ALLOWED_EXTENSIONS', ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'odp', 'xls', 'xlsx', 'zip', 'rar', 'jpg', 'jpeg', 'png', 'webp', 'txt', 'sql']);
 
 // Gmail / SMTP Mail Configuration
 define('MAIL_ENABLED', true);

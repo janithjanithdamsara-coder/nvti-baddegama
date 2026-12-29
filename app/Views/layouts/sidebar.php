@@ -203,6 +203,11 @@ $roleBadgeText = match ($role) {
         <i data-lucide="layout-dashboard" class="sidebar-icon"></i>
         <span class="sidebar-link-text">Student Dashboard</span>
       </a>
+      <a href="index.php?page=student_chat" class="sidebar-link <?= $currentRoute === 'student_chat' ? 'active' : '' ?>" title="Student Chat & Study Lounge">
+        <i data-lucide="message-circle" class="sidebar-icon"></i>
+        <span class="sidebar-link-text">Student Chat</span>
+        <span id="sidebarChatUnreadBadge" class="badge rounded-pill ms-auto d-none" style="font-size: 0.68rem; background-color: #7A1418; color: #ffffff;">0</span>
+      </a>
       <a href="index.php?page=student_documents" class="sidebar-link <?= $currentRoute === 'student_documents' ? 'active' : '' ?>" title="My Documents & Certificates">
         <i data-lucide="award" class="sidebar-icon"></i>
         <span class="sidebar-link-text">My Documents &amp; Certificates</span>

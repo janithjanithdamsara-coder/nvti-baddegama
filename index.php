@@ -15,12 +15,14 @@ require_once __DIR__ . '/app/Helpers/Flash.php';
 require_once __DIR__ . '/app/Helpers/Uploader.php';
 require_once __DIR__ . '/app/Helpers/Mailer.php';
 require_once __DIR__ . '/app/Helpers/PreviewToken.php';
+require_once __DIR__ . '/app/Helpers/ChatManager.php';
 
 require_once __DIR__ . '/app/Controllers/AuthController.php';
 require_once __DIR__ . '/app/Controllers/MasterController.php';
 require_once __DIR__ . '/app/Controllers/AdminController.php';
 require_once __DIR__ . '/app/Controllers/TeacherController.php';
 require_once __DIR__ . '/app/Controllers/StudentController.php';
+require_once __DIR__ . '/app/Controllers/ChatController.php';
 
 $page = $_GET['page'] ?? 'home';
 
@@ -534,6 +536,43 @@ switch ($page) {
         break;
     case 'student_save_project':
         (new StudentController())->saveProject();
+        break;
+    // ---------------- STUDENT-ONLY HYBRID CHAT ROUTES ----------------
+    case 'student_chat':
+        (new ChatController())->page();
+        break;
+    case 'chat_init':
+        (new ChatController())->init();
+        break;
+    case 'chat_heartbeat':
+        (new ChatController())->heartbeat();
+        break;
+    case 'chat_messages':
+        (new ChatController())->messages();
+        break;
+    case 'chat_send':
+        (new ChatController())->send();
+        break;
+    case 'chat_delete':
+        (new ChatController())->delete();
+        break;
+    case 'chat_react':
+        (new ChatController())->react();
+        break;
+    case 'chat_peers':
+        (new ChatController())->peers();
+        break;
+    case 'chat_start_dm':
+        (new ChatController())->startDm();
+        break;
+    case 'chat_room_info':
+        (new ChatController())->roomInfo();
+        break;
+    case 'chat_file_view':
+        (new ChatController())->serveFile(true);
+        break;
+    case 'chat_file_download':
+        (new ChatController())->serveFile(false);
         break;
 
     // ---------------- SECURE DOWNLOAD HANDLERS ----------------
