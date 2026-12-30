@@ -135,35 +135,38 @@ $typeBadges = [
                 </div>
               </div>
             </div>
-
-            <?php if ($q['requires_pin'] && $state === 'open'): ?>
-              <div class="modal fade" id="pinModal<?= (int)$q['id'] ?>" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-sm">
-                  <div class="modal-content rounded-4 border-0 shadow">
-                    <div class="modal-header text-white py-2.5" style="background:#7A1418;">
-                      <h6 class="modal-title fw-bold"><i class="bi bi-key-fill me-1 text-warning"></i>Enter Exam PIN</h6>
-                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                    </div>
-                    <form action="index.php?page=quiz_start" method="POST">
-                      <?= Csrf::field() ?>
-                      <input type="hidden" name="quiz_id" value="<?= (int)$q['id'] ?>">
-                      <div class="modal-body p-3">
-                        <p class="small text-muted mb-2">Enter the access code provided by your lecturer to begin <strong><?= e($q['title']) ?></strong>.</p>
-                        <input type="text" name="access_code" class="form-control text-center fw-bold" placeholder="PIN CODE" required autofocus>
-                      </div>
-                      <div class="modal-footer bg-light py-2">
-                        <button type="submit" class="btn btn-danger w-100 rounded-pill fw-bold" style="background:#7A1418;border-color:#7A1418;">Start Quiz</button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              </div>
-            <?php endif; ?>
           <?php endforeach; ?>
         </div>
       <?php endif; ?>
     </div>
   </main>
 </div>
+
+<?php if (!empty($quizzes)): ?>
+  <!-- Exam PIN Modals (Rendered outside .row/.app-wrapper for clean Bootstrap 5 modal layout) -->
+  <?php foreach ($quizzes as $q):
+    if (empty($q['requires_pin']) || ($q['availability_state'] ?? '') !== 'open') continue;
+  ?>
+    <div class="modal fade" id="pinModal<?= (int)$q['id'] ?>" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <form action="index.php?page=quiz_start" method="POST" class="modal-content rounded-4 border-0 shadow overflow-hidden">
+          <?= Csrf::field() ?>
+          <input type="hidden" name="quiz_id" value="<?= (int)$q['id'] ?>">
+          <div class="modal-header text-white py-2.5" style="background:#7A1418;">
+            <h6 class="modal-title fw-bold"><i class="bi bi-key-fill me-1 text-warning"></i>Enter Exam PIN</h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body p-3">
+            <p class="small text-muted mb-2">Enter the access code provided by your lecturer to begin <strong><?= e($q['title']) ?></strong>.</p>
+            <input type="text" name="access_code" class="form-control text-center fw-bold" placeholder="PIN CODE" required autofocus>
+          </div>
+          <div class="modal-footer bg-light py-2">
+            <button type="submit" class="btn btn-danger w-100 rounded-pill fw-bold" style="background:#7A1418;border-color:#7A1418;">Start Quiz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <?php endforeach; ?>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

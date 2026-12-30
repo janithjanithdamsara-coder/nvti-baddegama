@@ -327,7 +327,7 @@ $availUntilVal = !empty($quiz['available_until']) ? date('Y-m-d\TH:i', strtotime
               <select name="class_id" class="form-select form-select-sm">
                 <option value="">All Active Batches</option>
                 <?php foreach ($classes as $c): ?>
-                  <option value="<?= (int)$c['id'] ?>" <?= (int)$quiz['class_id'] === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['class_name']) ?></option>
+                  <option value="<?= (int)$c['id'] ?>" <?= (int)$quiz['class_id'] === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['class_name']) ?> — <?= ($c['status'] ?? '') === 'active' ? 'Active' : 'Archived' ?> (<?= (int)($c['student_count'] ?? 0) ?> students)</option>
                 <?php endforeach; ?>
               </select>
             </div>

@@ -23,6 +23,9 @@ if (file_exists($envPath)) {
     }
 }
 
+// Institutional Timezone (Sri Lanka Standard Time, UTC+05:30)
+date_default_timezone_set('Asia/Colombo');
+
 // Error Reporting (Hide raw error output in Linux/production, but always log to server logs)
 error_reporting(E_ALL);
 ini_set('log_errors', '1');

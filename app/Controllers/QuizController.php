@@ -67,7 +67,12 @@ class QuizController {
         ];
 
         $quizzes = QuizManager::getQuizzesForStaff($uid, $role, $filters);
-        $classes = $db->query("SELECT id, class_name, status FROM classes ORDER BY (status = 'active') DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
+        $classes = $db->query("
+            SELECT c.id, c.class_name, c.status,
+                   (SELECT COUNT(*) FROM student_profiles sp WHERE sp.class_id = c.id) AS student_count
+            FROM classes c
+            ORDER BY (c.status = 'active') DESC, c.id DESC
+        ")->fetchAll(PDO::FETCH_ASSOC);
         $subjects = $db->query("SELECT id, subject_code, subject_name FROM subjects ORDER BY subject_code ASC, subject_name ASC")->fetchAll(PDO::FETCH_ASSOC);
 
         $pageTitle = "Online MCQ & CBT Quizzes";
@@ -112,7 +117,12 @@ class QuizController {
         $db = Database::getConnection();
 
         $questions = QuizManager::getQuestions($quizId);
-        $classes = $db->query("SELECT id, class_name, status FROM classes ORDER BY (status = 'active') DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
+        $classes = $db->query("
+            SELECT c.id, c.class_name, c.status,
+                   (SELECT COUNT(*) FROM student_profiles sp WHERE sp.class_id = c.id) AS student_count
+            FROM classes c
+            ORDER BY (c.status = 'active') DESC, c.id DESC
+        ")->fetchAll(PDO::FETCH_ASSOC);
         $subjects = $db->query("SELECT id, subject_code, subject_name FROM subjects ORDER BY subject_code ASC, subject_name ASC")->fetchAll(PDO::FETCH_ASSOC);
 
         $bankSubject = isset($_GET['bank_subject']) && $_GET['bank_subject'] !== '' ? (int)$_GET['bank_subject'] : null;

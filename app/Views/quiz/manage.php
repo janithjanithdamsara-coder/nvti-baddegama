@@ -72,7 +72,7 @@ $typeBadges = [
                 <option value="all_batches" <?= ($filters['class_id'] ?? '') === 'all_batches' ? 'selected' : '' ?>>All Batches Only</option>
                 <?php foreach ($classes as $c): ?>
                   <option value="<?= (int)$c['id'] ?>" <?= (string)($filters['class_id'] ?? '') === (string)$c['id'] ? 'selected' : '' ?>>
-                    <?= e($c['class_name']) ?>
+                    <?= e($c['class_name']) ?> — <?= ($c['status'] ?? '') === 'active' ? 'Active' : 'Archived' ?> (<?= (int)($c['student_count'] ?? 0) ?>)
                   </option>
                 <?php endforeach; ?>
               </select>
@@ -270,7 +270,7 @@ $typeBadges = [
               <select name="class_id" class="form-select form-select-sm">
                 <option value="">All Active Batches</option>
                 <?php foreach ($classes as $c): ?>
-                  <option value="<?= (int)$c['id'] ?>"><?= e($c['class_name']) ?></option>
+                  <option value="<?= (int)$c['id'] ?>"><?= e($c['class_name']) ?> — <?= ($c['status'] ?? '') === 'active' ? 'Active' : 'Archived' ?> (<?= (int)($c['student_count'] ?? 0) ?> students)</option>
                 <?php endforeach; ?>
               </select>
             </div>
