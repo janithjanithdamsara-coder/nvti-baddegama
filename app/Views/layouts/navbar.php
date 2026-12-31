@@ -63,14 +63,20 @@ $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? 
   <!-- ================= PUBLIC NVTI MAROON NAVBAR ================= -->
   <nav class="navbar navbar-expand-lg navbar-nvti-maroon sticky-top">
     <div class="container-fluid px-3 px-md-4">
-      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none py-1" href="index.php">
-        <img src="assets/images/logo/NVTI_logo.png" onerror="this.onerror=null; this.src='https://nvtibaddegama.site/images/logo/NVTI_logo.png';" alt="NVTI Logo" style="height: 36px; width: auto; max-width: 140px; object-fit: contain; filter: brightness(0) invert(1);">
-        <span class="fs-4 fw-bold text-white tracking-tight ms-1">Baddegama</span>
+      <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none py-1 me-0 min-w-0" href="index.php">
+        <img src="assets/images/logo/NVTI_logo.png" onerror="this.onerror=null; this.src='https://nvtibaddegama.site/images/logo/NVTI_logo.png';" alt="NVTI Logo" class="nvti-public-nav-logo flex-shrink-0" style="height: 36px; width: auto; max-width: 140px; object-fit: contain; filter: brightness(0) invert(1);">
+        <span class="fs-4 fw-bold text-white tracking-tight ms-1 text-truncate nvti-public-nav-brand">Baddegama</span>
       </a>
 
-      <button class="navbar-toggler border-0 shadow-none text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" style="filter: brightness(0) invert(1);">
-        <span class="navbar-toggler-icon"></span>
-      </button>
+      <div class="d-flex align-items-center gap-2 d-lg-none">
+        <button type="button" class="nvti-theme-toggle nvti-theme-toggle-public" data-theme-toggle aria-label="Switch to Dark Mode" aria-pressed="false" title="Switch to Dark Mode">
+          <i class="bi bi-moon-stars-fill theme-icon-moon" aria-hidden="true"></i>
+          <i class="bi bi-sun-fill theme-icon-sun" aria-hidden="true"></i>
+        </button>
+        <button class="navbar-toggler border-0 shadow-none text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" style="filter: brightness(0) invert(1);">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
 
       <div class="collapse navbar-collapse" id="navbarContent">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 align-items-center gap-1">
@@ -92,6 +98,12 @@ $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? 
         </ul>
 
         <ul class="navbar-nav ms-auto align-items-center gap-2">
+          <li class="nav-item d-none d-lg-flex align-items-center">
+            <button type="button" class="nvti-theme-toggle nvti-theme-toggle-public" data-theme-toggle aria-label="Switch to Dark Mode" aria-pressed="false" title="Switch to Dark Mode">
+              <i class="bi bi-moon-stars-fill theme-icon-moon" aria-hidden="true"></i>
+              <i class="bi bi-sun-fill theme-icon-sun" aria-hidden="true"></i>
+            </button>
+          </li>
           <?php if ($isLoggedIn): ?>
             <li class="nav-item">
               <a class="btn-navbar-white d-inline-flex align-items-center gap-1" href="index.php?page=dashboard">
@@ -151,6 +163,12 @@ $userAvatar = $_SESSION['user_image'] ?? ($_SESSION['user']['profile_image'] ?? 
           </button>
         </form>
       <?php endif; ?>
+
+      <!-- Light / Dark Mode Toggle Button -->
+      <button type="button" class="nvti-theme-toggle nvti-theme-toggle-portal" data-theme-toggle aria-label="Switch to Dark Mode" aria-pressed="false" title="Switch to Dark Mode">
+        <i class="bi bi-moon-stars-fill theme-icon-moon" aria-hidden="true"></i>
+        <i class="bi bi-sun-fill theme-icon-sun" aria-hidden="true"></i>
+      </button>
 
       <!-- Public Site Link Button -->
       <a href="index.php?page=home" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 px-md-3 py-1 d-inline-flex align-items-center gap-1.5 fw-medium text-decoration-none" title="Visit Public Website">

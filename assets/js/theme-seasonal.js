@@ -25,12 +25,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    try {
-      localStorage.removeItem('nvti_theme');
-      document.documentElement.removeAttribute('data-theme');
-      document.documentElement.removeAttribute('data-bs-theme');
-    } catch (e) {}
-
     initBackToTop();
   });
 })();

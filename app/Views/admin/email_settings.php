@@ -708,7 +708,7 @@ $activeTab     = ($activeTab ?? 'compose') === 'settings' ? 'settings' : 'compos
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4" style="background: #f1f5f9;">
-        <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 14px; overflow: hidden; border: 1px solid #e2e8f0;">
+        <div class="nvti-preserve-light" style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 14px; overflow: hidden; border: 1px solid #e2e8f0;">
           <div style="background: linear-gradient(135deg, #7A1418 0%, #991b1b 100%); padding: 24px 28px; color: #ffffff;">
             <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #fecaca; font-weight: 700; margin-bottom: 6px;">NVTI BADDEGAMA &bull; OFFICIAL NOTICE</div>
             <h5 id="previewEmailSubject" style="margin: 0; font-weight: 700; color: #ffffff;">Subject Preview</h5>

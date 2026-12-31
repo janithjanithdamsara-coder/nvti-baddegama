@@ -24,6 +24,18 @@ if ($isStudentPortal && $currentPageName !== 'student_chat') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($pageTitle) ?> | <?= APP_NAME ?></title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('nvti_theme') === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.setAttribute('data-bs-theme', t);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('data-bs-theme', 'light');
+      }
+    })();
+  </script>
   
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -47,6 +59,8 @@ if ($isStudentPortal && $currentPageName !== 'student_chat') {
   <!-- Online MCQ & CBT Quiz Styles -->
   <link rel="stylesheet" href="assets/css/quiz.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/quiz.css') ? filemtime(__DIR__ . '/../../../assets/css/quiz.css') : time() ?>">
   <?php endif; ?>
+  <!-- Balanced Dark Mode & Theme Toggle Styles (Loaded Last) -->
+  <link rel="stylesheet" href="assets/css/dark-mode.css?v=<?= file_exists(__DIR__ . '/../../../assets/css/dark-mode.css') ? filemtime(__DIR__ . '/../../../assets/css/dark-mode.css') : time() ?>">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
   </style>

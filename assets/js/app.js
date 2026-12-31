@@ -256,4 +256,63 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     });
   });
+
+  // =========================================================================
+  // Site-Wide Light / Dark Mode Toggle Controller (Light Mode Default)
+  // =========================================================================
+  function syncThemeToggleButtons(theme) {
+    const isDark = theme === 'dark';
+    const label = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+    });
+  }
+
+  let themeTransitionTimer = null;
+  window.nvtiSetTheme = function (theme, animate) {
+    const normalized = theme === 'dark' ? 'dark' : 'light';
+    const root = document.documentElement;
+
+    if (animate) {
+      root.classList.add('theme-transitioning');
+      if (themeTransitionTimer) clearTimeout(themeTransitionTimer);
+      themeTransitionTimer = setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+      }, 240);
+    }
+
+    root.setAttribute('data-theme', normalized);
+    root.setAttribute('data-bs-theme', normalized);
+
+    try {
+      localStorage.setItem('nvti_theme', normalized);
+    } catch (e) {}
+
+    syncThemeToggleButtons(normalized);
+  };
+
+  window.nvtiToggleTheme = function () {
+    const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    window.nvtiSetTheme(current === 'dark' ? 'light' : 'dark', true);
+  };
+
+  // Sync ARIA & tooltips on load
+  syncThemeToggleButtons(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+
+  // Click delegation for all 1-click theme toggle buttons
+  document.addEventListener('click', function (e) {
+    const toggleBtn = e.target.closest('[data-theme-toggle]');
+    if (!toggleBtn) return;
+    e.preventDefault();
+    window.nvtiToggleTheme();
+  });
+
+  // Keep open tabs (e.g., Portal + Public Site) synchronized
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'nvti_theme') return;
+    const next = e.newValue === 'dark' ? 'dark' : 'light';
+    window.nvtiSetTheme(next, false);
+  });
 });
