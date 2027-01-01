@@ -276,6 +276,15 @@ switch ($page) {
     case 'admin_move_student_batch':
         (new AdminController())->moveStudentToBatch();
         break;
+    case 'admin_download_mis_csv':
+        (new AdminController())->downloadMisCsv();
+        break;
+    case 'admin_upload_mis_csv':
+        (new AdminController())->uploadMisCsv();
+        break;
+    case 'admin_update_student_mis':
+        (new AdminController())->updateStudentMis();
+        break;
     case 'admin_applications':
         (new AdminController())->applications();
         break;

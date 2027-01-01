@@ -125,7 +125,8 @@ class AdminController {
         }
 
         if (!empty($search)) {
-            $sql .= " AND (u.name LIKE ? OR u.email LIKE ? OR sp.student_code LIKE ? OR sp.nic LIKE ?)";
+            $sql .= " AND (u.name LIKE ? OR u.email LIKE ? OR sp.student_code LIKE ? OR sp.mis_number LIKE ? OR sp.nic LIKE ?)";
+            $params[] = "%$search%";
             $params[] = "%$search%";
             $params[] = "%$search%";
             $params[] = "%$search%";
@@ -279,6 +280,8 @@ class AdminController {
         $email = trim($_POST['email'] ?? '');
         $nic = strtoupper(trim($_POST['nic'] ?? ''));
         $phone = trim($_POST['phone'] ?? '');
+        $misNumberInput = trim($_POST['mis_number'] ?? '');
+        $misNumber = ($misNumberInput !== '') ? $misNumberInput : null;
         $requestedClassId = (int)($_POST['class_id'] ?? 0);
         $courseId = (int)($_POST['course_id'] ?? 1);
         $tempPassword = $_POST['password'] ?? 'nvti1234';
@@ -289,7 +292,23 @@ class AdminController {
             exit;
         }
 
+        if ($misNumber !== null && mb_strlen($misNumber) > 50) {
+            Flash::error('MIS Number must be 50 characters or fewer.');
+            header('Location: index.php?page=admin_students');
+            exit;
+        }
+
         $db = Database::getConnection();
+
+        if ($misNumber !== null) {
+            $dupMis = $db->prepare("SELECT user_id FROM student_profiles WHERE LOWER(TRIM(mis_number)) = LOWER(?) LIMIT 1");
+            $dupMis->execute([$misNumber]);
+            if ($dupMis->fetchColumn()) {
+                Flash::error("MIS Number \"$misNumber\" is already assigned to another student.");
+                header('Location: index.php?page=admin_students');
+                exit;
+            }
+        }
 
         // Ensure valid active batch (fallback to active batch, never archived ID 1)
         $classId = 0;
@@ -320,7 +339,6 @@ class AdminController {
             $userId = (int)$db->lastInsertId();
 
             $studentCode = 'NVTI-ST-' . date('Y') . '-' . str_pad($userId, 3, '0', STR_PAD_LEFT);
-            $misNumber = 'MIS/ICT/' . date('Y') . '/' . str_pad($userId, 3, '0', STR_PAD_LEFT);
 
             $pStmt = $db->prepare("
                 INSERT INTO student_profiles (user_id, student_code, mis_number, phone, nic, course_id, class_id)
@@ -395,7 +413,7 @@ class AdminController {
                     $sName = htmlspecialchars($student['name']);
                     $sEmail = $student['email'];
                     $sCode = htmlspecialchars($student['student_code'] ?? 'NVTI-ST');
-                    $sMis = htmlspecialchars($student['mis_number'] ?? 'Assigned');
+                    $sMis = !empty($student['mis_number']) ? htmlspecialchars($student['mis_number']) : 'Pending Assignment';
                     $sBatch = htmlspecialchars($student['class_name'] ?? 'NVTI Baddegama ICT L5');
                     $sCourse = htmlspecialchars($student['course_name'] ?? 'National Diploma in ICT (NVQ Level 5)');
 
@@ -534,6 +552,491 @@ class AdminController {
         }
 
         header('Location: index.php?page=admin_students&batch_status=active');
+        exit;
+    }
+
+    /**
+     * Download CSV template for bulk MIS number assignment/update
+     */
+    public function downloadMisCsv(): void {
+        AdminAccess::requirePermission('manage_students', 'Student Management');
+        $db = Database::getConnection();
+
+        $classId = (int)($_GET['class_id'] ?? 0);
+        $scope = trim($_GET['scope'] ?? 'all');
+        if (!in_array($scope, ['all', 'missing_only'], true)) {
+            $scope = 'all';
+        }
+
+        $sql = "
+            SELECT u.id, u.name, u.email, sp.nic, sp.mis_number, c.class_name, c.academic_year
+            FROM users u
+            LEFT JOIN student_profiles sp ON u.id = sp.user_id
+            LEFT JOIN classes c ON sp.class_id = c.id
+            WHERE u.role = 'student'
+        ";
+        $params = [];
+        $fileSlug = 'Active_Batches';
+
+        if ($classId > 0) {
+            $bStmt = $db->prepare("SELECT class_name, academic_year FROM classes WHERE id = ? LIMIT 1");
+            $bStmt->execute([$classId]);
+            $batchRow = $bStmt->fetch(PDO::FETCH_ASSOC);
+            if ($batchRow) {
+                $rawSlug = trim($batchRow['class_name'] . '_' . $batchRow['academic_year']);
+                $cleanSlug = preg_replace('/[^A-Za-z0-9_-]+/', '_', $rawSlug);
+                $fileSlug = trim($cleanSlug, '_') ?: ('Batch_' . $classId);
+            } else {
+                $fileSlug = 'Batch_' . $classId;
+            }
+            $sql .= " AND sp.class_id = ?";
+            $params[] = $classId;
+        } else {
+            $sql .= " AND (c.status = 'active' OR c.status IS NULL)";
+        }
+
+        if ($scope === 'missing_only') {
+            $sql .= " AND (sp.mis_number IS NULL OR TRIM(sp.mis_number) = '')";
+            $fileSlug .= '_Pending_MIS';
+        }
+
+        $sql .= " ORDER BY c.id DESC, u.name ASC, u.id ASC";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $filename = 'NVTI_MIS_Template_' . $fileSlug . '_' . date('Y-m-d') . '.csv';
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+
+        fputcsv($out, ['Student_ID', 'Student_Name', 'NIC', 'Email', 'Batch', 'MIS_Number']);
+
+        foreach ($students as $st) {
+            fputcsv($out, [
+                (int)$st['id'],
+                $st['name'] ?? '',
+                $st['nic'] ?? '',
+                $st['email'] ?? '',
+                $st['class_name'] ?? '',
+                $st['mis_number'] ?? '',
+            ]);
+        }
+
+        fclose($out);
+        exit;
+    }
+
+    /**
+     * Upload filled CSV to bulk assign/update student MIS numbers
+     */
+    public function uploadMisCsv(): void {
+        AdminAccess::requirePermission('manage_students', 'Student Management');
+        Csrf::checkOrAbort();
+
+        $filterClassId = (int)($_POST['class_id'] ?? 0);
+        $redirectTab = trim($_POST['redirect_tab'] ?? 'active');
+        $redirectClassId = (int)($_POST['redirect_class_id'] ?? 0);
+
+        $validTab = in_array($redirectTab, ['active', 'pending', 'archived'], true) ? $redirectTab : 'active';
+        $redirectUrl = 'index.php?page=admin_students&batch_status=' . $validTab;
+        if ($redirectClassId > 0) {
+            $redirectUrl .= '&class_id=' . $redirectClassId;
+        }
+
+        if (empty($_FILES['mis_csv_file']) || !is_array($_FILES['mis_csv_file'])) {
+            Flash::error('Please choose a CSV file to upload.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $file = $_FILES['mis_csv_file'];
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            Flash::error('CSV file upload failed. Please try again.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $originalName = (string)($file['name'] ?? '');
+        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        if ($ext !== 'csv') {
+            Flash::error('Invalid file type. Please upload a .csv file.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $fileSize = (int)($file['size'] ?? 0);
+        if ($fileSize <= 0 || $fileSize > 5 * 1024 * 1024) {
+            Flash::error('CSV file must be non-empty and under 5 MB.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $tmpPath = (string)($file['tmp_name'] ?? '');
+        $handle = @fopen($tmpPath, 'r');
+        if (!$handle) {
+            Flash::error('Could not read the uploaded CSV file.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        // Read first non-empty line to strip UTF-8 BOM and detect delimiter
+        $headerLine = '';
+        while (($line = fgets($handle)) !== false) {
+            $line = preg_replace('/^\xEF\xBB\xBF/', '', $line);
+            if (trim($line) !== '') {
+                $headerLine = $line;
+                break;
+            }
+        }
+
+        if ($headerLine === '') {
+            fclose($handle);
+            Flash::error('The uploaded CSV file is empty.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $commaCount = substr_count($headerLine, ',');
+        $semiCount = substr_count($headerLine, ';');
+        $delimiter = ($commaCount === 0 && $semiCount > 0) ? ';' : ',';
+
+        $headers = str_getcsv($headerLine, $delimiter);
+        $idIdx = null;
+        $nicIdx = null;
+        $emailIdx = null;
+        $misIdx = null;
+
+        foreach ($headers as $idx => $col) {
+            $norm = strtolower(preg_replace('/[^a-z0-9]/i', '', (string)$col));
+            if ($idIdx === null && in_array($norm, ['studentid', 'userid', 'id'], true)) {
+                $idIdx = $idx;
+            } elseif ($nicIdx === null && in_array($norm, ['nic', 'nicnumber'], true)) {
+                $nicIdx = $idx;
+            } elseif ($emailIdx === null && in_array($norm, ['email', 'emailaddress'], true)) {
+                $emailIdx = $idx;
+            } elseif ($misIdx === null && in_array($norm, ['misnumber', 'misno', 'mis', 'newmisnumber'], true)) {
+                $misIdx = $idx;
+            }
+        }
+
+        if ($misIdx === null) {
+            fclose($handle);
+            Flash::error('Missing required column: MIS_Number. Please download the template CSV from this page.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        if ($idIdx === null && $nicIdx === null && $emailIdx === null) {
+            fclose($handle);
+            Flash::error('CSV must include at least one student identifier column (Student_ID, NIC, or Email).');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $db = Database::getConnection();
+        $allStudents = $db->query("
+            SELECT u.id, u.name, u.email, sp.id AS profile_id, sp.nic, sp.mis_number, sp.class_id, c.class_name
+            FROM users u
+            LEFT JOIN student_profiles sp ON u.id = sp.user_id
+            LEFT JOIN classes c ON sp.class_id = c.id
+            WHERE u.role = 'student'
+        ")->fetchAll(PDO::FETCH_ASSOC);
+
+        $byId = [];
+        $byNic = [];
+        $byEmail = [];
+        $existingMisOwner = [];
+
+        foreach ($allStudents as $r) {
+            $uid = (int)$r['id'];
+            $byId[$uid] = $r;
+
+            $nicKey = strtoupper(trim((string)($r['nic'] ?? '')));
+            if ($nicKey !== '') {
+                $byNic[$nicKey] = $r;
+            }
+
+            $emailKey = strtolower(trim((string)($r['email'] ?? '')));
+            if ($emailKey !== '') {
+                $byEmail[$emailKey] = $r;
+            }
+
+            $misKey = strtoupper(trim((string)($r['mis_number'] ?? '')));
+            if ($misKey !== '') {
+                $existingMisOwner[$misKey] = $uid;
+            }
+        }
+
+        $candidates = [];
+        $seenMisInCsv = [];
+        $skippedBlank = 0;
+        $skippedUnchanged = 0;
+        $errors = [];
+        $rowNum = 1;
+
+        while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+            $rowNum++;
+
+            // Skip completely empty rows
+            $hasContent = false;
+            foreach ($row as $cell) {
+                if (trim((string)$cell) !== '') {
+                    $hasContent = true;
+                    break;
+                }
+            }
+            if (!$hasContent) {
+                continue;
+            }
+
+            $newMis = trim((string)($row[$misIdx] ?? ''));
+            if ($newMis === '') {
+                $skippedBlank++;
+                continue;
+            }
+
+            if (mb_strlen($newMis) > 50) {
+                $errors[] = "Row {$rowNum}: MIS Number '{$newMis}' exceeds 50 characters.";
+                continue;
+            }
+
+            // Resolve student record
+            $student = null;
+            $rawId = ($idIdx !== null) ? trim((string)($row[$idIdx] ?? '')) : '';
+            $rawNic = ($nicIdx !== null) ? strtoupper(trim((string)($row[$nicIdx] ?? ''))) : '';
+            $rawEmail = ($emailIdx !== null) ? strtolower(trim((string)($row[$emailIdx] ?? ''))) : '';
+
+            if ($rawId !== '') {
+                if (!ctype_digit($rawId) || !isset($byId[(int)$rawId])) {
+                    $errors[] = "Row {$rowNum}: Student_ID '{$rawId}' was not found.";
+                    continue;
+                }
+                $student = $byId[(int)$rawId];
+            } elseif ($rawNic !== '') {
+                if (!isset($byNic[$rawNic])) {
+                    $errors[] = "Row {$rowNum}: NIC '{$rawNic}' was not found.";
+                    continue;
+                }
+                $student = $byNic[$rawNic];
+            } elseif ($rawEmail !== '') {
+                if (!isset($byEmail[$rawEmail])) {
+                    $errors[] = "Row {$rowNum}: Email '{$rawEmail}' was not found.";
+                    continue;
+                }
+                $student = $byEmail[$rawEmail];
+            } else {
+                $errors[] = "Row {$rowNum}: No Student_ID, NIC, or Email provided for MIS '{$newMis}'.";
+                continue;
+            }
+
+            $studentId = (int)$student['id'];
+            if ($filterClassId > 0 && (int)($student['class_id'] ?? 0) !== $filterClassId) {
+                $errors[] = "Row {$rowNum}: {$student['name']} (ID {$studentId}) does not belong to the selected batch.";
+                continue;
+            }
+
+            $oldMis = trim((string)($student['mis_number'] ?? ''));
+            if ($oldMis === $newMis) {
+                $skippedUnchanged++;
+                continue;
+            }
+
+            if (isset($candidates[$studentId])) {
+                $errors[] = "Row {$rowNum}: Duplicate entry for student {$student['name']} (ID {$studentId}) inside CSV.";
+                continue;
+            }
+
+            $normMis = strtoupper($newMis);
+            if (isset($seenMisInCsv[$normMis]) && $seenMisInCsv[$normMis] !== $studentId) {
+                $errors[] = "Row {$rowNum}: Duplicate MIS Number '{$newMis}' inside CSV (already used for Student ID {$seenMisInCsv[$normMis]}).";
+                continue;
+            }
+
+            $seenMisInCsv[$normMis] = $studentId;
+            $candidates[$studentId] = [
+                'row'        => $rowNum,
+                'student_id' => $studentId,
+                'profile_id' => $student['profile_id'],
+                'name'       => (string)$student['name'],
+                'old_mis'    => $oldMis,
+                'new_mis'    => $newMis,
+                'norm_mis'   => $normMis,
+            ];
+        }
+        fclose($handle);
+
+        // Pass 2: Check database uniqueness conflicts (allow clean swaps/reassignments within the same CSV)
+        do {
+            $removedAny = false;
+            foreach ($candidates as $sid => $item) {
+                $norm = $item['norm_mis'];
+                if (isset($existingMisOwner[$norm])) {
+                    $ownerId = $existingMisOwner[$norm];
+                    if ($ownerId !== $sid && !isset($candidates[$ownerId])) {
+                        $ownerName = $byId[$ownerId]['name'] ?? ('ID ' . $ownerId);
+                        $errors[] = "Row {$item['row']}: MIS Number '{$item['new_mis']}' is already assigned to {$ownerName} (ID {$ownerId}).";
+                        unset($candidates[$sid]);
+                        $removedAny = true;
+                    }
+                }
+            }
+        } while ($removedAny);
+
+        $updatedPreview = [];
+        $updatedCount = 0;
+
+        if (!empty($candidates)) {
+            try {
+                $db->beginTransaction();
+                $updStmt = $db->prepare("UPDATE student_profiles SET mis_number = ? WHERE user_id = ?");
+                $insStmt = $db->prepare("INSERT INTO student_profiles (user_id, student_code, mis_number) VALUES (?, ?, ?)");
+
+                foreach ($candidates as $item) {
+                    if (!empty($item['profile_id'])) {
+                        $updStmt->execute([$item['new_mis'], $item['student_id']]);
+                    } else {
+                        $fallbackCode = 'NVTI-ST-' . date('Y') . '-' . str_pad((string)$item['student_id'], 3, '0', STR_PAD_LEFT);
+                        $insStmt->execute([$item['student_id'], $fallbackCode, $item['new_mis']]);
+                    }
+                    $updatedCount++;
+                    if (count($updatedPreview) < 15) {
+                        $updatedPreview[] = [
+                            'student_id' => $item['student_id'],
+                            'name'       => $item['name'],
+                            'old_mis'    => $item['old_mis'],
+                            'new_mis'    => $item['new_mis'],
+                        ];
+                    }
+                }
+
+                Auth::logAudit(
+                    Auth::id(),
+                    'BULK_UPDATE_MIS_CSV',
+                    "Bulk MIS CSV import: updated {$updatedCount}, skipped blank {$skippedBlank}, unchanged {$skippedUnchanged}, errors " . count($errors) . ($filterClassId > 0 ? " (Batch ID {$filterClassId})" : '')
+                );
+                $db->commit();
+            } catch (Throwable $e) {
+                $db->rollBack();
+                error_log('uploadMisCsv error: ' . $e->getMessage());
+                Flash::error('Database error while updating MIS numbers. No changes were saved.');
+                header('Location: ' . $redirectUrl);
+                exit;
+            }
+        }
+
+        $_SESSION['mis_import_report'] = [
+            'updated_count'     => $updatedCount,
+            'skipped_blank'     => $skippedBlank,
+            'skipped_unchanged' => $skippedUnchanged,
+            'error_count'       => count($errors),
+            'updated_preview'   => $updatedPreview,
+            'errors'            => $errors,
+        ];
+
+        if ($updatedCount > 0 && empty($errors)) {
+            Flash::success("Bulk MIS update completed! <strong>{$updatedCount}</strong> student record(s) updated.");
+        } elseif ($updatedCount > 0 && !empty($errors)) {
+            Flash::warning("Updated <strong>{$updatedCount}</strong> student(s), with <strong>" . count($errors) . "</strong> row issue(s). See the import summary below.");
+        } elseif (!empty($errors)) {
+            Flash::error("No MIS numbers were updated due to <strong>" . count($errors) . "</strong> row error(s). See details below.");
+        } else {
+            Flash::info("No changes detected. All rows were either blank or already up to date.");
+        }
+
+        header('Location: ' . $redirectUrl);
+        exit;
+    }
+
+    /**
+     * Quick single-student MIS number update by Admin
+     */
+    public function updateStudentMis(): void {
+        AdminAccess::requirePermission('manage_students', 'Student Management');
+        Csrf::checkOrAbort();
+
+        $studentId = (int)($_POST['student_id'] ?? 0);
+        $misInput = trim($_POST['mis_number'] ?? '');
+        $newMis = ($misInput !== '') ? $misInput : null;
+        $redirectTab = trim($_POST['redirect_tab'] ?? 'active');
+        $redirectClassId = (int)($_POST['redirect_class_id'] ?? 0);
+
+        $validTab = in_array($redirectTab, ['active', 'pending', 'archived'], true) ? $redirectTab : 'active';
+        $redirectUrl = 'index.php?page=admin_students&batch_status=' . $validTab;
+        if ($redirectClassId > 0) {
+            $redirectUrl .= '&class_id=' . $redirectClassId;
+        }
+
+        if ($studentId <= 0) {
+            Flash::error('Invalid student selected.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        if ($newMis !== null && mb_strlen($newMis) > 50) {
+            Flash::error('MIS Number must be 50 characters or fewer.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        $db = Database::getConnection();
+        $stStmt = $db->prepare("
+            SELECT u.id, u.name, sp.id AS profile_id, sp.mis_number
+            FROM users u
+            LEFT JOIN student_profiles sp ON u.id = sp.user_id
+            WHERE u.id = ? AND u.role = 'student'
+            LIMIT 1
+        ");
+        $stStmt->execute([$studentId]);
+        $student = $stStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$student) {
+            Flash::error('Student account not found.');
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        if ($newMis !== null) {
+            $dupStmt = $db->prepare("
+                SELECT u.name, sp.user_id
+                FROM student_profiles sp
+                JOIN users u ON u.id = sp.user_id
+                WHERE LOWER(TRIM(sp.mis_number)) = LOWER(?) AND sp.user_id <> ?
+                LIMIT 1
+            ");
+            $dupStmt->execute([$newMis, $studentId]);
+            $dupRow = $dupStmt->fetch(PDO::FETCH_ASSOC);
+            if ($dupRow) {
+                Flash::error("MIS Number \"{$newMis}\" is already assigned to {$dupRow['name']} (ID {$dupRow['user_id']}).");
+                header('Location: ' . $redirectUrl);
+                exit;
+            }
+        }
+
+        if (!empty($student['profile_id'])) {
+            $db->prepare("UPDATE student_profiles SET mis_number = ? WHERE user_id = ?")
+               ->execute([$newMis, $studentId]);
+        } else {
+            $fallbackCode = 'NVTI-ST-' . date('Y') . '-' . str_pad((string)$studentId, 3, '0', STR_PAD_LEFT);
+            $db->prepare("INSERT INTO student_profiles (user_id, student_code, mis_number) VALUES (?, ?, ?)")
+               ->execute([$studentId, $fallbackCode, $newMis]);
+        }
+
+        $logLabel = ($newMis !== null) ? $newMis : 'CLEARED';
+        Auth::logAudit(Auth::id(), 'UPDATE_STUDENT_MIS', "Updated MIS number for {$student['name']} (ID {$studentId}) to {$logLabel}");
+
+        if ($newMis !== null) {
+            Flash::success("MIS Number for <strong>{$student['name']}</strong> updated to <strong>{$newMis}</strong>.");
+        } else {
+            Flash::success("MIS Number cleared for <strong>{$student['name']}</strong> (set to Pending MIS).");
+        }
+
+        header('Location: ' . $redirectUrl);
         exit;
     }
 
@@ -815,7 +1318,7 @@ class AdminController {
         $insUser->execute([$app['full_name'], $email, $passwordHash]);
         $userId = (int)$db->lastInsertId();
 
-        // Student code & MIS
+        // Student code (MIS number stays NULL until assigned by Admin)
         $studentCode = $app['student_id'] ?: ('STU-' . date('Y') . '-' . str_pad($userId, 4, '0', STR_PAD_LEFT));
 
         // Insert into student_profiles
@@ -825,7 +1328,7 @@ class AdminController {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $insProf->execute([
-            $userId, $studentCode, $studentCode, $app['contact_no'], $app['whatsapp_no'],
+            $userId, $studentCode, null, $app['contact_no'], $app['whatsapp_no'],
             $app['nic'], $app['address'], $courseId, $classId
         ]);
 

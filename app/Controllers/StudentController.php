@@ -615,7 +615,6 @@ class StudentController {
         $phone          = trim($_POST['phone'] ?? '');
         $whatsappNumber = trim($_POST['whatsapp_number'] ?? '');
         $nic            = trim($_POST['nic'] ?? '');
-        $misNumber      = trim($_POST['mis_number'] ?? '');
         $address        = trim($_POST['address'] ?? '');
         $guardianName   = trim($_POST['guardian_name'] ?? '');
         $guardianAddress= trim($_POST['guardian_address'] ?? '');
@@ -658,15 +657,15 @@ class StudentController {
             $_SESSION['user']['name'] = $name;
             $_SESSION['user_name'] = $name;
 
-            // Update student_profiles
+            // Update student_profiles (mis_number is strictly read-only for students)
             $spStmt = $db->prepare("
                 UPDATE student_profiles 
-                SET phone = ?, whatsapp_number = ?, nic = ?, mis_number = ?, address = ?,
+                SET phone = ?, whatsapp_number = ?, nic = ?, address = ?,
                     guardian_name = ?, guardian_address = ?, guardian_phone = ?
                 WHERE user_id = ?
             ");
             $spStmt->execute([
-                $phone, $whatsappNumber, $nic, $misNumber, $address,
+                $phone, $whatsappNumber, $nic, $address,
                 $guardianName, $guardianAddress, $guardianPhone,
                 $studentId
             ]);

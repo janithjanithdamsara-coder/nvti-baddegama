@@ -78,7 +78,11 @@ $photo = !empty($student['profile_image']) ? $student['profile_image'] : '';
                     </h6>
                     <div class="mb-2.5">
                       <span class="text-muted small d-block">MIS Number</span>
-                      <strong class="text-primary font-monospace"><?= e($student['mis_number'] ?? 'Not Assigned') ?></strong>
+                      <?php if (!empty($student['mis_number'])): ?>
+                        <strong class="text-primary font-monospace"><?= e($student['mis_number']) ?></strong>
+                      <?php else: ?>
+                        <span class="text-muted fst-italic small">Pending Assignment</span>
+                      <?php endif; ?>
                     </div>
                     <div class="mb-2.5">
                       <span class="text-muted small d-block">National Identity Card (NIC)</span>
@@ -184,7 +188,8 @@ $photo = !empty($student['profile_image']) ? $student['profile_image'] : '';
 
                   <div class="col-md-6">
                     <label class="form-label fw-semibold small text-secondary">MIS Number (NVTI / VTA Reg No.)</label>
-                    <input type="text" name="mis_number" class="form-control font-monospace" value="<?= e($student['mis_number'] ?? '') ?>" placeholder="e.g. MIS/ICT/2026/001">
+                    <input type="text" class="form-control bg-light font-monospace" value="<?= !empty($student['mis_number']) ? e($student['mis_number']) : 'Pending Assignment by Administration' ?>" readonly disabled>
+                    <small class="text-muted" style="font-size: 0.72rem;">MIS Number is assigned and updated exclusively by NVTI Administration.</small>
                   </div>
 
                   <div class="col-md-6">

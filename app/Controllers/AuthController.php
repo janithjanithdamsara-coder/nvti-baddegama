@@ -369,9 +369,9 @@ class AuthController {
             $userStmt->execute([$fullName, $email, $passwordHash]);
             $userId = (int)$db->lastInsertId();
 
-            // Auto-generate official student code & MIS number
+            // Auto-generate official student code (MIS number stays NULL until assigned by Admin)
             $studentCode = 'NVTI-ST-' . date('Y') . '-' . str_pad($userId, 3, '0', STR_PAD_LEFT);
-            $misNumber   = 'MIS/ICT/' . date('Y') . '/' . str_pad($userId, 3, '0', STR_PAD_LEFT);
+            $misNumber   = null;
             $finalWhatsapp = !empty($whatsappNumber) ? $whatsappNumber : $phone;
 
             // Insert Student Profile

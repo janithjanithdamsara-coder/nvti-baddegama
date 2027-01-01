@@ -14,6 +14,94 @@ $search = trim($_GET['search'] ?? '');
     <div class="container-fluid">
       <?= Flash::render() ?>
 
+      <?php if (!empty($_SESSION['mis_import_report']) && is_array($_SESSION['mis_import_report'])): ?>
+        <?php
+          $misReport = $_SESSION['mis_import_report'];
+          unset($_SESSION['mis_import_report']);
+          $repHasErrors = !empty($misReport['error_count']);
+          $repUpdated   = (int)($misReport['updated_count'] ?? 0);
+          $repBlank     = (int)($misReport['skipped_blank'] ?? 0);
+          $repUnchanged = (int)($misReport['skipped_unchanged'] ?? 0);
+          $repErrCount  = (int)($misReport['error_count'] ?? 0);
+        ?>
+        <div class="card border shadow-sm rounded-4 mb-4 overflow-hidden alert alert-dismissible fade show p-0" role="alert" style="border-left: 5px solid <?= $repHasErrors ? '#d97706' : '#10b981' ?> !important;">
+          <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-file-earmark-spreadsheet-fill fs-5 <?= $repHasErrors ? 'text-warning' : 'text-success' ?>"></i>
+              <h6 class="fw-bold text-dark mb-0">Bulk MIS CSV Import Summary</h6>
+            </div>
+            <button type="button" class="btn-close position-static" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+          <div class="p-3 bg-white">
+            <div class="row g-2 mb-3">
+              <div class="col-6 col-md-3">
+                <div class="rounded-3 border bg-success-subtle px-3 py-2 text-center">
+                  <div class="fs-5 fw-bold text-success lh-1"><?= $repUpdated ?></div>
+                  <small class="text-success-emphasis fw-semibold">Updated</small>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="rounded-3 border bg-light px-3 py-2 text-center">
+                  <div class="fs-5 fw-bold text-secondary lh-1"><?= $repBlank ?></div>
+                  <small class="text-muted fw-semibold">Skipped (Blank)</small>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="rounded-3 border bg-info-subtle px-3 py-2 text-center">
+                  <div class="fs-5 fw-bold text-info-emphasis lh-1"><?= $repUnchanged ?></div>
+                  <small class="text-info-emphasis fw-semibold">Unchanged</small>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="rounded-3 border <?= $repErrCount > 0 ? 'bg-danger-subtle' : 'bg-light' ?> px-3 py-2 text-center">
+                  <div class="fs-5 fw-bold <?= $repErrCount > 0 ? 'text-danger' : 'text-secondary' ?> lh-1"><?= $repErrCount ?></div>
+                  <small class="<?= $repErrCount > 0 ? 'text-danger-emphasis' : 'text-muted' ?> fw-semibold">Errors</small>
+                </div>
+              </div>
+            </div>
+
+            <?php if (!empty($misReport['updated_preview'])): ?>
+              <div class="mb-3">
+                <div class="small fw-bold text-dark mb-1.5"><i class="bi bi-check2-circle text-success me-1"></i> Updated Students Preview (showing up to 15):</div>
+                <div class="table-responsive border rounded-3">
+                  <table class="table table-sm mb-0" style="font-size: 0.82rem;">
+                    <thead class="table-light">
+                      <tr>
+                        <th class="ps-2">ID</th>
+                        <th>Student Name</th>
+                        <th>Previous MIS</th>
+                        <th>New MIS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <?php foreach ($misReport['updated_preview'] as $up): ?>
+                        <tr>
+                          <td class="ps-2 font-monospace text-muted">#<?= (int)$up['student_id'] ?></td>
+                          <td class="fw-semibold text-dark"><?= e($up['name']) ?></td>
+                          <td class="font-monospace text-muted"><?= !empty($up['old_mis']) ? e($up['old_mis']) : 'Pending MIS' ?></td>
+                          <td class="font-monospace fw-bold text-success"><?= e($up['new_mis']) ?></td>
+                        </tr>
+                      <?php endforeach; ?>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            <?php endif; ?>
+
+            <?php if (!empty($misReport['errors'])): ?>
+              <div class="rounded-3 border border-danger-subtle bg-danger-subtle p-2.5">
+                <div class="small fw-bold text-danger mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Row Issues (not updated):</div>
+                <ul class="mb-0 ps-3 small text-danger-emphasis" style="max-height: 180px; overflow-y: auto;">
+                  <?php foreach ($misReport['errors'] as $err): ?>
+                    <li><?= e($err) ?></li>
+                  <?php endforeach; ?>
+                </ul>
+              </div>
+            <?php endif; ?>
+          </div>
+        </div>
+      <?php endif; ?>
+
       <!-- Header Banner (NVTI Maroon Hub Aesthetic) -->
       <div class="card border-0 shadow-sm rounded-4 mb-4 text-white overflow-hidden position-relative" style="background: linear-gradient(135deg, #7A1418 0%, #991b1b 100%); padding: 1.85rem 2.25rem;">
         <!-- Watermark Background Crest (Subtle Opacity to avoid button overlap) -->
@@ -31,6 +119,11 @@ $search = trim($_GET['search'] ?? '');
             <!-- Register Student Button -->
             <button type="button" class="btn btn-light rounded-pill px-3.5 py-2 fw-bold text-danger d-inline-flex align-items-center gap-2 shadow" style="color: #7A1418 !important;" data-bs-toggle="modal" data-bs-target="#adminRegisterStudentModal">
               <i class="bi bi-person-plus-fill fs-6"></i> Register Student
+            </button>
+
+            <!-- Bulk MIS CSV Button -->
+            <button type="button" class="btn btn-outline-light rounded-pill px-3.5 py-2 fw-semibold d-inline-flex align-items-center gap-2 shadow-xs" data-bs-toggle="modal" data-bs-target="#bulkMisCsvModal">
+              <i class="bi bi-file-earmark-spreadsheet-fill fs-6"></i> Bulk MIS CSV
             </button>
 
             <!-- Complete / Archive Batch Button -->
@@ -306,9 +399,15 @@ $search = trim($_GET['search'] ?? '');
 
                     <!-- MIS Number -->
                     <td class="py-3">
-                      <span class="badge bg-light text-dark border font-monospace fw-bold px-2.5 py-1" style="font-size: 0.76rem; letter-spacing: 0.3px;">
-                        <i class="bi bi-person-badge text-primary me-1"></i><?= e($st['mis_number'] ?? 'N/A') ?>
-                      </span>
+                      <?php if (!empty($st['mis_number'])): ?>
+                        <span class="badge bg-light text-dark border font-monospace fw-bold px-2.5 py-1" style="font-size: 0.76rem; letter-spacing: 0.3px;">
+                          <i class="bi bi-person-badge text-primary me-1"></i><?= e($st['mis_number']) ?>
+                        </span>
+                      <?php else: ?>
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill fw-semibold px-2.5 py-1" style="font-size: 0.74rem;">
+                          <i class="bi bi-hourglass-split me-1"></i>Pending MIS
+                        </span>
+                      <?php endif; ?>
                     </td>
 
                     <!-- Contact -->
@@ -374,6 +473,15 @@ $search = trim($_GET['search'] ?? '');
                             <li>
                               <button type="button" class="dropdown-item py-1.5 fw-semibold text-primary" onclick="loadStudentDocs(<?= $st['id'] ?>, '<?= e(addslashes($st['name'])) ?>', '<?= e($st['mis_number'] ?? '') ?>', '<?= e($st['class_name'] ?? '') ?>')">
                                 <i class="bi bi-file-earmark-check me-2"></i>Verification Docs
+                              </button>
+                            </li>
+                            <li>
+                              <button type="button" class="dropdown-item py-1.5 fw-semibold text-dark"
+                                      data-student-id="<?= (int)$st['id'] ?>"
+                                      data-student-name="<?= e($st['name']) ?>"
+                                      data-student-mis="<?= e($st['mis_number'] ?? '') ?>"
+                                      onclick="openEditMisModal(this)">
+                                <i class="bi bi-person-badge me-2 text-danger"></i>Edit MIS Number
                               </button>
                             </li>
                             <li><hr class="dropdown-divider my-1"></li>
@@ -506,6 +614,12 @@ $search = trim($_GET['search'] ?? '');
               <label class="form-label fw-bold text-dark small mb-1">Initial Password</label>
               <input type="text" name="password" class="form-control" value="nvti1234">
               <small class="text-muted" style="font-size: 0.72rem;">Student can change this password after first login.</small>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-bold text-dark small mb-1">MIS Number <span class="text-muted fw-normal">(Optional)</span></label>
+              <input type="text" name="mis_number" class="form-control font-monospace" maxlength="50" placeholder="Leave blank if not issued yet">
+              <small class="text-muted" style="font-size: 0.72rem;">You can leave this empty now and assign all MIS numbers later using <strong>Bulk MIS CSV</strong>.</small>
             </div>
           </div>
         </div>
@@ -650,6 +764,164 @@ $search = trim($_GET['search'] ?? '');
   </div>
 </div>
 
+<!-- ================= MODAL 4: BULK MIS NUMBER CSV EXPORT / IMPORT ================= -->
+<div class="modal fade" id="bulkMisCsvModal" tabindex="-1" aria-labelledby="bulkMisCsvModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-bottom py-3 px-4 bg-light">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-circle p-2 text-white d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: #7A1418;">
+            <i class="bi bi-file-earmark-spreadsheet-fill fs-5"></i>
+          </div>
+          <div>
+            <h6 class="modal-title fw-bold text-dark mb-0" id="bulkMisCsvModalLabel">Bulk MIS Number Update (CSV)</h6>
+            <small class="text-muted">Download the student list for a batch, fill in MIS numbers in Excel, and upload to update.</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <div class="row g-4">
+          <!-- Step 1: Download CSV Template -->
+          <div class="col-12 col-md-6">
+            <div class="border rounded-4 p-3.5 h-100 bg-light">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 26px; height: 26px;">1</span>
+                <h6 class="fw-bold text-dark mb-0">Download CSV Template</h6>
+              </div>
+
+              <form action="index.php" method="GET">
+                <input type="hidden" name="page" value="admin_download_mis_csv">
+
+                <div class="mb-3">
+                  <label class="form-label fw-bold text-dark small mb-1">Select Batch / Year</label>
+                  <select name="class_id" class="form-select form-select-sm">
+                    <option value="0">All Active Batches</option>
+                    <?php foreach ($allBatches as $b): ?>
+                      <option value="<?= (int)$b['id'] ?>" <?= ($classFilter === (int)$b['id']) ? 'selected' : '' ?>>
+                        <?= e($b['class_name']) ?> (<?= e($b['academic_year']) ?>) — <?= (int)$b['student_count'] ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label fw-bold text-dark small mb-1">Students to Include</label>
+                  <select name="scope" class="form-select form-select-sm">
+                    <option value="all">All students in selected batch</option>
+                    <option value="missing_only">Only students with Pending MIS</option>
+                  </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary rounded-pill w-100 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5">
+                  <i class="bi bi-download"></i> Download CSV File
+                </button>
+              </form>
+
+              <div class="text-muted mt-3 pt-2 border-top" style="font-size: 0.75rem; line-height: 1.5;">
+                <strong>Columns included:</strong><br>
+                <code>Student_ID, Student_Name, NIC, Email, Batch, MIS_Number</code>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Upload Filled CSV -->
+          <div class="col-12 col-md-6">
+            <div class="border rounded-4 p-3.5 h-100 bg-white">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge rounded-circle text-white d-flex align-items-center justify-content-center" style="width: 26px; height: 26px; background: #7A1418;">2</span>
+                <h6 class="fw-bold text-dark mb-0">Upload Filled CSV</h6>
+              </div>
+
+              <form action="index.php?page=admin_upload_mis_csv" method="POST" enctype="multipart/form-data">
+                <?= Csrf::field() ?>
+                <input type="hidden" name="redirect_tab" value="<?= e($batchStatus) ?>">
+                <input type="hidden" name="redirect_class_id" value="<?= (int)$classFilter ?>">
+
+                <div class="mb-3">
+                  <label class="form-label fw-bold text-dark small mb-1">Restrict Update to Batch <span class="text-muted fw-normal">(Optional)</span></label>
+                  <select name="class_id" class="form-select form-select-sm">
+                    <option value="0">Any batch (match by Student_ID / NIC / Email)</option>
+                    <?php foreach ($allBatches as $b): ?>
+                      <option value="<?= (int)$b['id'] ?>" <?= ($classFilter === (int)$b['id']) ? 'selected' : '' ?>>
+                        <?= e($b['class_name']) ?> (<?= e($b['academic_year']) ?>)
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label fw-bold text-dark small mb-1">Choose Filled CSV File <span class="text-danger">*</span></label>
+                  <input type="file" name="mis_csv_file" class="form-control form-control-sm" accept=".csv,text/csv" required>
+                  <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Max size: 5 MB &bull; UTF-8 CSV from Excel or Sheets</small>
+                </div>
+
+                <button type="submit" class="btn btn-danger rounded-pill w-100 fw-bold d-inline-flex align-items-center justify-content-center gap-1.5" style="background: #7A1418; border-color: #7A1418;">
+                  <i class="bi bi-cloud-arrow-up-fill"></i> Upload &amp; Update MIS Numbers
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert alert-light border rounded-3 mt-3 mb-0 p-3 small text-secondary" style="font-size: 0.78rem;">
+          <strong class="text-dark d-block mb-1"><i class="bi bi-shield-check text-success me-1"></i> Safe Import Notes:</strong>
+          <ul class="mb-0 ps-3">
+            <li>Fill the <strong>MIS_Number</strong> column and save the file as <strong>.CSV</strong> (do not delete the header row).</li>
+            <li>Blank <code>MIS_Number</code> rows are automatically skipped — existing values will <strong>not</strong> be erased.</li>
+            <li>Duplicate MIS numbers (inside the CSV or already assigned to another student) are safely blocked and reported.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="modal-footer bg-light px-4 py-2.5 border-top">
+        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL 5: EDIT SINGLE STUDENT MIS NUMBER ================= -->
+<div class="modal fade" id="editSingleMisModal" tabindex="-1" aria-labelledby="editSingleMisModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <form action="index.php?page=admin_update_student_mis" method="POST">
+        <?= Csrf::field() ?>
+        <input type="hidden" name="student_id" id="editMisStudentId" value="">
+        <input type="hidden" name="redirect_tab" value="<?= e($batchStatus) ?>">
+        <input type="hidden" name="redirect_class_id" value="<?= (int)$classFilter ?>">
+
+        <div class="modal-header border-bottom py-3 px-4 bg-light">
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle p-2 text-white d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: #7A1418;">
+              <i class="bi bi-person-badge-fill fs-5"></i>
+            </div>
+            <div>
+              <h6 class="modal-title fw-bold text-dark mb-0" id="editSingleMisModalLabel">Edit Student MIS Number</h6>
+              <small class="text-muted" id="editMisStudentName"></small>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body p-4">
+          <label class="form-label fw-bold text-dark small mb-1" for="editMisInput">MIS Number</label>
+          <input type="text" name="mis_number" id="editMisInput" class="form-control font-monospace" maxlength="50" placeholder="Leave blank to set as Pending MIS">
+          <small class="text-muted d-block mt-1.5" style="font-size: 0.74rem;">MIS numbers are read-only for students. Leaving this blank clears the MIS number back to Pending MIS.</small>
+        </div>
+
+        <div class="modal-footer bg-light px-4 py-2.5 border-top">
+          <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold" style="background: #7A1418; border-color: #7A1418;">
+            <i class="bi bi-check-circle me-1"></i> Save MIS Number
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <!-- ================= STUDENT VERIFICATION DOCUMENTS MODAL ================= -->
 <div class="modal fade" id="studentDocsModal" tabindex="-1" aria-labelledby="studentDocsModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -690,6 +962,17 @@ $search = trim($_GET['search'] ?? '');
 </div>
 
 <script>
+function openEditMisModal(btn) {
+  const id = btn.getAttribute('data-student-id') || '';
+  const name = btn.getAttribute('data-student-name') || '';
+  const mis = btn.getAttribute('data-student-mis') || '';
+  document.getElementById('editMisStudentId').value = id;
+  document.getElementById('editMisStudentName').textContent = name + (id ? ' (ID #' + id + ')' : '');
+  document.getElementById('editMisInput').value = mis;
+  const modal = new bootstrap.Modal(document.getElementById('editSingleMisModal'));
+  modal.show();
+}
+
 function loadStudentDocs(studentId, studentName, studentCode, className) {
   document.getElementById('docsModalStudentName').textContent = studentName + (studentCode ? ' (' + studentCode + ')' : '');
   document.getElementById('docsModalStudentMeta').textContent = (className ? className + ' • ' : '') + 'Student ID #' + studentId;
